@@ -7,6 +7,8 @@
 
 A 64-bit (`x86_64`) C and x86-64 assembly language kernel and runtime. Provides UEFI Multiboot2 boot (patched GRUB 2.14 `x86_64-efi` + OVMF), SMP core detection and activation, execution of Ring 3 ELF files and has storage, network and USB HID, plus graphics device drivers.
 
+[![ARKM Kernel Video Demo](https://img.youtube.com/vi/sQ-p2lf3CV0/maxresdefault.jpg)](https://www.youtube.com/watch?v=sQ-p2lf3CV0 "Watch ARKM Kernel on YouTube")
+
 Video demo: [https://www.youtube.com/watch?v=sQ-p2lf3CV0](https://www.youtube.com/watch?v=sQ-p2lf3CV0)
 
 ---
