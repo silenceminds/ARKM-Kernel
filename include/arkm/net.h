@@ -1,0 +1,88 @@
+#ifndef ARKM_NET_H
+#define ARKM_NET_H
+
+#include "arkm/types.h"
+
+extern uint8_t mac_addr[6];
+extern arkm_socket_t socket_table[MAX_SOCKETS];
+extern arp_entry_t arp_table[MAX_ARP_ENTRIES];
+extern spinlock_t net_stack_lock;
+extern arkm_x_net_state_t arkm_xnet;
+extern arkm_x7_dhcp_state_t arkm_x7_dhcp;
+extern arkm_x7_ipv6_state_t arkm_x7_ipv6;
+extern volatile uint8_t arkm_x7_ipv6_ping_waiting;
+extern volatile uint8_t arkm_x7_ipv6_ping_received;
+extern uint16_t arkm_x7_ipv6_ping_identifier;
+extern uint16_t arkm_x7_ipv6_ping_sequence;
+extern const uint8_t arkm_x7_ipv6_ping_target[16];
+extern uint8_t arkm_x7_ipv6_diag_last_ra_source[16];
+extern uint8_t arkm_x7_ipv6_diag_last_ra_eth_src[6];
+extern uint8_t arkm_x7_ipv6_diag_last_ra_sllao[6];
+extern uint8_t arkm_x7_ipv6_diag_last_ra_prefix[16];
+extern uint8_t arkm_x7_ipv6_diag_last_ra_sllao_valid;
+extern uint8_t arkm_x7_ipv6_diag_last_ra_prefix_len;
+extern uint8_t arkm_x7_ipv6_diag_last_ping_source[16];
+extern uint8_t arkm_x7_ipv6_diag_last_ping_destination[16];
+extern uint8_t arkm_x7_ipv6_diag_last_ping_dmac[6];
+uint16_t htons(uint16_t val);
+uint16_t ntohs(uint16_t val);
+uint32_t htonl(uint32_t val);
+uint32_t ntohl(uint32_t val);
+uint16_t net_checksum(void* addr, int count);
+void tcp_congestion_control(arkm_socket_t* sock, int event);
+void tcp_send_control_locked(arkm_socket_t* sock, uint32_t seq_num, uint32_t ack_num, uint8_t flags);
+void arkm_net_ingress_handler(uint8_t* raw_packet, uint16_t packet_len);
+uint64_t sys_net_send(uint64_t param);
+int arkm_socket_owned_by(const arkm_socket_t* sock, uint32_t pid, uint32_t generation);
+uint64_t sys_socket(uint64_t param);
+void arkm_xnet_arp_probe_for(uint32_t probe_ip);
+void shell_send_arp_probe(void);
+uint64_t calculate_checksum(uint8_t* start, size_t length);
+uint32_t advanced_checksum32(const uint8_t* p, size_t n);
+void advanced_tcp_tick(void);
+uint32_t arkm_x_ipv6_checksum(const struct arkm_x_ipv6* ip, const void* payload, uint32_t len);
+void arkm_xnet6_init(void);
+int arkm_xnet6_echo_reply(const uint8_t* raw, uint16_t packet_len);
+void arkm_xnet6_ingress(uint8_t* raw, uint16_t len);
+void arkm_xdhcp_send_discover(void);
+int arkm_xdhcp_rx(ipv4_hdr_t* ip, udp_hdr_t* udp, uint8_t* payload, uint16_t len);
+int arkm_xnet_udp_hook(ipv4_hdr_t* ip, udp_hdr_t* udp, uint8_t* payload, uint16_t len);
+uint16_t arkm_x7_sum16(const uint8_t* p, uint32_t len, uint32_t seed);
+uint16_t arkm_x7_ipv6_checksum_bytes(const uint8_t src[16], const uint8_t dst[16], uint8_t next, const uint8_t* payload, uint32_t len);
+int arkm_x7_dhcp_send_request(void);
+int arkm_x7_net_udp_hook(ipv4_hdr_t* ip, udp_hdr_t* udp, uint8_t* payload, uint16_t len);
+void arkm_x7_dhcp_start(void);
+int arkm_xnet_ensure_dhcp(void);
+uint16_t arkm_x7_ipv6_read_be16(const uint8_t* p);
+uint32_t arkm_x7_ipv6_read_be32(const uint8_t* p);
+uint64_t arkm_x7_ipv6_read_be64(const uint8_t* p);
+int arkm_x7_ipv6_is_zero(const uint8_t a[16]);
+int arkm_x7_ipv6_is_linklocal(const uint8_t a[16]);
+int arkm_x7_ipv6_is_global_unicast(const uint8_t a[16]);
+int arkm_x7_ipv6_is_ula(const uint8_t a[16]);
+int arkm_x7_ipv6_is_legacy_sitelocal(const uint8_t a[16]);
+int arkm_x7_ipv6_address_valid(void);
+int arkm_x7_ipv6_router_valid(void);
+void arkm_x7_ipv6_make_linklocal(void);
+int arkm_x7_ipv6_tx_from(const uint8_t* srcip, const uint8_t* dstip, const uint8_t* dmac, uint8_t next, const uint8_t* payload, uint16_t plen);
+int arkm_x7_ipv6_tx(uint8_t* dstip, const uint8_t* dmac, uint8_t next, const uint8_t* payload, uint16_t plen);
+void arkm_x7_ipv6_rs(void);
+int arkm_x7_ipv6_target(const uint8_t* a, const uint8_t* b);
+int arkm_x7_ipv6_has_global(void);
+const char* arkm_x7_ipv6_mode_name(void);
+void arkm_x7_ipv6_send_dad_ns(void);
+void arkm_x7_ipv6_maintain(void);
+int arkm_x7_ipv6_prefix_usable(const uint8_t prefix[16]);
+void arkm_x7_ipv6_slaac_prefix(const uint8_t* option);
+int arkm_x7_ipv6_mac_is_valid(const uint8_t mac[6]);
+uint64_t arkm_x7_ipv6_mac_pack(const uint8_t mac[6]);
+int arkm_x7_ipv6_select_source_for_destination( const uint8_t dst[16], uint8_t src[16]);
+void arkm_x7_ipv6_send_mld_report_for(const uint8_t address[16]);
+int arkm_x7_ipv6_send_neighbor_solicitation(const uint8_t target[16]);
+int arkm_x7_ipv6_ensure_router_neighbor(void);
+int arkm_x7_ipv6_copy_lladdr_option(const uint8_t* icmp, uint16_t plen, uint32_t option_offset, uint8_t wanted_type, uint8_t out_mac[6]);
+int arkm_x7_ipv6_ping_once(const uint8_t target[16], const uint8_t dmac[6], uint32_t timeout_ticks);
+int arkm_x7_ipv6_ping_public_test(void);
+void arkm_x8_qemu_ipv6_profile(void);
+
+#endif /* ARKM_NET_H */

@@ -1,0 +1,83 @@
+#ifndef ARKM_SECURITY_H
+#define ARKM_SECURITY_H
+
+#include "arkm/types.h"
+
+extern uint8_t aegis_smep_enabled;
+extern uint8_t aegis_nxe_enabled;
+extern uint8_t aegis_smap_supported;
+extern uint8_t aegis_smap_enabled;
+extern volatile uint32_t aegis_fault_score;
+extern volatile uint32_t aegis_security_events;
+extern volatile uint32_t aegis_quarantine_ticks;
+extern advanced_security_proc_t advanced_security[ADV_MAX_SECURITY_PROCS];
+extern spinlock_t advanced_security_lock;
+extern arkm_x_namespace_t arkm_x_namespaces[ARKM_X_NS_MAX];
+extern spinlock_t arkm_x_ns_lock;
+extern uint32_t arkm_x_ns_next;
+extern spinlock_t arkm_iommu_domains_lock;
+extern volatile uint32_t arkm_xdns_dbg_tx_attempts;
+extern volatile uint32_t arkm_xdns_dbg_tx_submitted;
+extern volatile uint32_t arkm_xdns_dbg_arp_missing;
+extern volatile uint32_t arkm_xdns_dbg_udp_rx_seen;
+extern volatile uint32_t arkm_xdns_dbg_udp_rx_53000;
+extern volatile uint32_t arkm_xdns_dbg_rx_id_match;
+extern volatile uint32_t arkm_xdns_dbg_dns_responses;
+extern volatile uint32_t arkm_xdns_dbg_a_answers;
+extern volatile uint32_t arkm_xdns_dbg_short_packets;
+extern volatile uint32_t arkm_xdns_dbg_last_send_status;
+extern volatile uint32_t arkm_xdns_dbg_last_src_ip;
+extern volatile uint32_t arkm_xdns_dbg_last_dst_ip;
+extern volatile uint16_t arkm_xdns_dbg_last_src_port;
+extern volatile uint16_t arkm_xdns_dbg_last_dst_port;
+extern volatile uint16_t arkm_xdns_dbg_last_rx_id;
+extern volatile uint16_t arkm_xdns_dbg_last_flags;
+extern volatile uint16_t arkm_xdns_dbg_last_answer_count;
+extern volatile uint8_t arkm_xdns_dbg_last_rcode;
+extern volatile uint8_t arkm_x7_ipv6_dns_waiting;
+extern volatile uint8_t arkm_x7_ipv6_dns_received;
+extern volatile uint32_t arkm_x7_ipv6_dns_rx_count;
+extern volatile uint32_t arkm_x7_ipv6_dns_bad_count;
+extern uint16_t arkm_x7_ipv6_dns_query_id;
+extern const uint8_t arkm_x7_ipv6_dns_target[16];
+extern spinlock_t arkm_x7_ns_lock;
+extern uint32_t arkm_x7_dns_retry;
+int arkm_rm_attach(uint32_t slot, uint32_t pid, uint64_t cr3, uint32_t domain_id, uint64_t capabilities, uint32_t* out_generation);
+void arkm_rm_capabilities(uint32_t pid, uint64_t caps);
+int aegis_user_range_mapped(uint64_t ptr, size_t size);
+int aegis_user_range_writable(uint64_t ptr, size_t size);
+int validate_user_pointer(uint64_t ptr, size_t size);
+int validate_user_writable_pointer(uint64_t ptr, size_t size);
+int aegis_copy_from_user(void* dst, uint64_t src, size_t size);
+int aegis_copy_to_user(uint64_t dst, const void* src, size_t size);
+int aegis_copy_user_u32(uint64_t src, uint32_t* out);
+int aegis_copy_user_string(uint64_t src, char* dst, size_t dst_size);
+int aegis_currently_ring3(void);
+int aegis_syscall_capability_ok(uint32_t sys_num);
+int aegis_validate_extended(int sys_num, uint64_t param);
+void advanced_security_attach_process(uint64_t cr3, uint32_t uid, uint32_t gid);
+int advanced_capability_revoke(uint64_t cr3, uint32_t caps);
+int advanced_capability_grant(uint64_t cr3, uint32_t caps);
+int advanced_capability_set(uint64_t cr3, uint32_t caps);
+uint32_t arkm6_capabilities_to_advanced(uint64_t caps);
+int advanced_security_detach_process(uint64_t cr3);
+int advanced_capability_check(uint32_t cap);
+uint64_t advanced_sys_capability_check(uint64_t param);
+void arkm6_init_security(void);
+uint64_t sys_luna6_capability(uint64_t param);
+void arkm_xns_init(void);
+uint16_t arkm_xdns_encode_name(const char* name, uint8_t* out, uint16_t cap);
+int arkm_xdns_skip_name(const uint8_t* msg, uint16_t len, uint16_t* off);
+uint32_t arkm_xdns_next_hop(void);
+int arkm_xdns_send(const char* name);
+int arkm_xdns_rx(ipv4_hdr_t* ip, udp_hdr_t* udp, uint8_t* payload, uint16_t len);
+int arkm_xdns_query(const char* name);
+arkm_x_namespace_t* arkm_x7_ns_lookup(uint32_t id);
+uint32_t arkm_x7_ns_current_id(void);
+int arkm_x7_ns_visible_pid(uint64_t viewer_cr3, uint64_t target_cr3);
+int arkm_x7_ns_net_allowed(void);
+int arkm_x7_ns_path_allowed(const char* path);
+int arkm_x7_ipv6_dns_ingress(const uint8_t src[16], const uint8_t dst[16], const uint8_t* udp, uint16_t plen);
+int arkm_x7_ipv6_dns_public_test(void);
+
+#endif /* ARKM_SECURITY_H */

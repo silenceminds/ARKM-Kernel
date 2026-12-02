@@ -1,0 +1,80 @@
+#ifndef ARKM_SCHED_H
+#define ARKM_SCHED_H
+
+#include "arkm/types.h"
+
+extern task_t task_queue[MAX_TASKS];
+extern uint32_t current_task_idx;
+extern preemptive_thread_t thread_pool[MAX_TASKS];
+extern uint8_t task_stacks[MAX_TASKS][TASK_STACK_SIZE] __attribute__((aligned(16)));
+extern volatile uint8_t preemptive_scheduler_started;
+extern amp_foundation_t amp_foundation;
+extern amp_runqueue_t amp_runqueues[32];
+extern spinlock_t amp_scheduler_lock;
+extern uint32_t amp_role_operations[AMP_ROLE_MAX];
+extern uint32_t amp_total_dispatches;
+extern uint32_t amp_total_migrations;
+extern uint32_t amp_total_placements;
+extern hybrid_amp_state_t hybrid_amp_state;
+extern amp_hardware_device_t amp_hardware_devices[AMP_MAX_HARDWARE_DEVICES];
+extern spinlock_t hybrid_amp_lock;
+extern volatile int kconf_sched;
+extern process_context_t_extended shell_context;
+extern process_context_t_extended arkm_boot_app_context;
+extern volatile uint32_t arkm_ring3_schedule_pending;
+extern volatile uint64_t arkm_ring3_schedule_ipi_count;
+extern uint32_t active_bg_tasks;
+extern uint32_t bg_task_counter;
+extern volatile uint64_t arkm_sched_runs[32];
+extern volatile uint64_t arkm_sched_last_cycles[32];
+extern volatile uint64_t arkm_sched_max_cycles[32];
+extern arkm6_process_t arkm6_processes[ARKM6_MAX_PROCESSES];
+extern uint8_t arkm_process_kernel_stacks[ARKM6_MAX_PROCESSES] [ARKM6_PROCESS_KERNEL_STACK_SIZE] __attribute__((aligned(4096)));
+extern spinlock_t arkm6_process_lock;
+extern volatile uint64_t arkm6_tick_stamp;
+extern advanced_sched_meta_t advanced_sched_meta[MAX_TASKS];
+extern spinlock_t advanced_sched_lock;
+extern uint32_t arkm_x_tick_stamp;
+void mouse_process_packet(int dx, int dy, uint8_t buttons, int wheel);
+void net_process_tcp(ipv4_hdr_t* ip, tcp_hdr_t* tcp, uint8_t* payload, uint16_t payload_len);
+void net_process_arp(arp_hdr_t* arp);
+void net_process_udp(ipv4_hdr_t* ip, udp_hdr_t* udp, uint8_t* payload, uint16_t len);
+void net_process_icmp(ipv4_hdr_t* ip, uint8_t* icmp, uint16_t len);
+void net_process_ipv4(ipv4_hdr_t* ip, uint16_t len);
+const char* amp_role_name(uint8_t role);
+uint64_t amp_all_core_mask(void);
+amp_role_t amp_pci_role(uint8_t class_code, uint8_t subclass);
+void amp_note_pci_device(uint8_t bus, uint8_t slot, uint8_t func, uint16_t vendor, uint16_t device, uint8_t class_code, uint8_t subclass, uint32_t bar0);
+void amp_mark_pci_device_active(uint8_t bus, uint8_t slot, uint8_t func);
+void amp_build_core_roles(void);
+void amp_finalize_policy(void);
+uint64_t amp_role_capability_mask(uint8_t role);
+uint32_t amp_role_for_task(uint32_t task_id);
+void amp_queue_reset_all(void);
+void amp_rebuild_task_queues(void);
+void amp_rebalance_tasks(void);
+void amp_foundation_init(void);
+void amp_print_status(void);
+void execute_ps();
+void scheduler_build_context(uint32_t task_id);
+void init_scheduler();
+int create_task(void (*entry_point)());
+void scheduler_tick();
+void task_bootstrap(uint64_t task_id);
+void task_a_mem_monitor();
+void task_b_watchdog();
+void background_task_worker();
+int arkm6_lifecycle_transition_locked(arkm6_process_t* p, uint8_t next);
+int arkm6_exit_process_identity(uint32_t pid, uint64_t cr3, uint8_t code, uint8_t reason);
+process_context_t_extended* arkm_get_app_context(void);
+uint32_t arkm6_register_process(uint64_t cr3, uint32_t ppid, const char* name, uint8_t amp_role);
+void arkm_service_capture_process_policy(uint32_t service_id, uint64_t cr3);
+void arkm_service_restore_process_policy(uint64_t cr3, uint64_t capabilities, uint64_t affinity_mask, uint32_t domain_id, uint32_t uid, uint32_t gid);
+void arkm_ring3_scheduler_kick(void);
+arkm6_process_t* arkm6_current_process(void);
+uint64_t sys_luna6_sched_policy(uint64_t param);
+uint32_t arkm_process_pid_for_cr3(uint64_t cr3);
+int arkm_cr3_active_on_any_cpu(uint64_t cr3);
+void arkm_x7_usb_keyboard_process_report(const uint8_t* report,uint32_t len);
+
+#endif /* ARKM_SCHED_H */
