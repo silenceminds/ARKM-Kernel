@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://silenceminds.github.io/ARKM-Kernel/sitemap.xml
