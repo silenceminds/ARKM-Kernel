@@ -1,0 +1,31 @@
+title: ARKM Kernel
+description: 64-bit x86_64 UEFI-only operating system kernel written in C and Assembly.
+url: https://silenceminds.github.io
+baseurl: /ARKM-Kernel
+
+author:
+  name: Aditya Aadi
+
+plugins:
+  - jekyll-seo-tag
+
+exclude:
+  - arch/
+  - drivers/
+  - firmware/
+  - fs/
+  - hal/
+  - include/
+  - init/
+  - iso/
+  - kernel/
+  - mm/
+  - net/
+  - sched/
+  - security/
+  - tests/
+  - ui/
+  - userspace/
+  - build.sh
+  - run-arkm-uefi-only-qemu.sh
+  - Makefile
