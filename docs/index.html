@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ARKM Kernel — 64-Bit x86_64 UEFI-Only Kernel</title>
+  <meta name="description" content="ARKM Kernel is a 64-bit x86_64 UEFI-only operating system kernel written in C and Assembly, verified on QEMU Q35 and OVMF.">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1.25rem;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
+    .links a {
+      display: inline-block;
+      margin-right: 0.75rem;
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+    }
+    .links a.primary { background: #1f6feb; border-color: #388bfd; color: #ffffff; }
+    h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; color: var(--text); }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 0.65rem 0.85rem; border: 1px solid var(--border); }
+    th { background: var(--surface); color: var(--muted); font-weight: 600; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88rem; }
+    pre {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      overflow-x: auto;
+      margin-top: 0.75rem;
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ARKM Kernel</h1>
+      <p class="subtitle">64-bit x86_64 UEFI-only operating system kernel written in C and Assembly.</p>
+      <div class="links">
+        <a class="primary" href="https://github.com/silenceminds/ARKM-Kernel">GitHub Repository</a>
+        <a href="https://github.com/silenceminds/ARKM-Kernel/releases">Releases</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Architecture Layout</h2>
+      <table>
+        <thead>
+          <tr><th>Directory</th><th>Subsystem</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>arch/x86_64/</code></td><td>UEFI handover, GDT/IDT setup, AP SMP trampoline, LAPIC &amp; paging</td></tr>
+          <tr><td><code>kernel/</code></td><td>Core synchronization primitives, syscall dispatch, panic &amp; serial log</td></tr>
+          <tr><td><code>mm/</code></td><td>Physical frame allocator, 4-level paging, heap &amp; virtual memory</td></tr>
+          <tr><td><code>sched/</code></td><td>Preemptive SMP task scheduler and context switching</td></tr>
+          <tr><td><code>security/</code></td><td>Ring-0/Ring-3 isolation, SMEP/SMAP enforcement, Aegis validation</td></tr>
+          <tr><td><code>drivers/</code></td><td>PCIe enumeration, NVMe storage, AHCI, framebuffer &amp; HID input</td></tr>
+          <tr><td><code>fs/ &amp; net/</code></td><td>Virtual filesystem layer and network protocol stack</td></tr>
+          <tr><td><code>ui/ &amp; userspace/</code></td><td>Framebuffer window compositor and ELF64 Ring-3 runtime</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Build &amp; QEMU Verification</h2>
+      <pre>./build.sh
+./tests/qemu_smoke_test.sh</pre>
+    </section>
+
+    <footer>
+      Maintained by Aditya Aadi · Source hosted at <a href="https://github.com/silenceminds/ARKM-Kernel" style="color: var(--accent);">github.com/silenceminds/ARKM-Kernel</a>
+    </footer>
+  </div>
+</body>
+</html>
