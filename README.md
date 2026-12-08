@@ -1,4 +1,4 @@
-# ARKM Kernel (`arkm-kernel`)
+# ARKM Kernel
 
 [![Architecture](https://img.shields.io/badge/arch-x86__64-blue.svg)](#architecture)
 [![Boot](https://img.shields.io/badge/boot-UEFI--Only%20%7C%20Multiboot2-informational.svg)](#architecture)
