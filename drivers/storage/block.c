@@ -341,6 +341,7 @@ int ahci_write_sector_unlocked(uint32_t startlba, const uint8_t *buffer) {
 }
 
 int ahci_flush_cache_unlocked(void) {
+    static uint8_t flush_error_reported = 0U;
     if (!sata_port) return 0;
     ahci_cmd_header_t *cmdheader =
         (ahci_cmd_header_t *)(uint64_t)sata_port->clb;
@@ -348,7 +349,15 @@ int ahci_flush_cache_unlocked(void) {
     uint32_t spin = 0U;
     while ((sata_port->tfd & (0x80U | 0x08U)) != 0U ||
            (sata_port->ci & 1U) != 0U) {
-        if (++spin > 10000000U) return 0;
+        if (++spin > 10000000U) {
+            if (!flush_error_reported) {
+                flush_error_reported = 1U;
+                qemu_serial_write("[AHCI] FLUSH timed out waiting for readiness\n");
+                arkm_efi_debug_hex64("[AHCI] flush tfd=", sata_port->tfd);
+                arkm_efi_debug_hex64("[AHCI] flush ci=", sata_port->ci);
+            }
+            return 0;
+        }
         __asm__ volatile("pause" ::: "memory");
     }
     cmdheader[0].cfl = (uint8_t)(sizeof(fis_reg_h2d_t) / sizeof(uint32_t));
@@ -374,6 +383,13 @@ int ahci_flush_cache_unlocked(void) {
     spin = 0U;
     while ((sata_port->ci & 1U) != 0U) {
         if ((sata_port->is & (1U << 30)) != 0U || ++spin > 10000000U) {
+            if (!flush_error_reported) {
+                flush_error_reported = 1U;
+                qemu_serial_write("[AHCI] FLUSH CACHE EXT failed or timed out\n");
+                arkm_efi_debug_hex64("[AHCI] flush tfd=", sata_port->tfd);
+                arkm_efi_debug_hex64("[AHCI] flush is=", sata_port->is);
+                arkm_efi_debug_hex64("[AHCI] flush ci=", sata_port->ci);
+            }
             sata_port->is = 0xFFFFFFFFU;
             return 0;
         }
@@ -381,6 +397,12 @@ int ahci_flush_cache_unlocked(void) {
     }
     if ((sata_port->is & (1U << 30)) != 0U ||
         (sata_port->tfd & (0x01U | 0x20U)) != 0U) {
+        if (!flush_error_reported) {
+            flush_error_reported = 1U;
+            qemu_serial_write("[AHCI] FLUSH CACHE EXT finished with device error\n");
+            arkm_efi_debug_hex64("[AHCI] flush tfd=", sata_port->tfd);
+            arkm_efi_debug_hex64("[AHCI] flush is=", sata_port->is);
+        }
         sata_port->is = 0xFFFFFFFFU;
         return 0;
     }

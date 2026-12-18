@@ -4,103 +4,865 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="yHK_uH03cm3e-KvWjH1_RnOE0ja_dVnCzoLcG-KJMMg" />
-  <title>ARKM Kernel — 64-Bit x86_64 UEFI-Only Kernel</title>
-  <meta name="description" content="ARKM Kernel is a 64-bit x86_64 UEFI-only operating system kernel written in C and Assembly, verified on QEMU Q35 and OVMF.">
+  <title>ARKM Kernel — 64-bit x86_64 UEFI Operating System Kernel</title>
+  <meta name="description" content="ARKM is a 64-bit x86_64 operating-system kernel for UEFI systems: verified SMP/AMP scheduling, a journaling LunaFS filesystem, IPv4/IPv6 networking, USB HID, graphics and a Ring-3 ELF runtime. Explore every component.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="assets/img/arkm-bird-icon.png">
+  <meta property="og:title" content="ARKM Kernel — 64-bit x86_64 UEFI Operating System Kernel">
+  <meta property="og:description" content="Technology needs a kernel it can verify end to end. ARKM proves it subsystem by subsystem: UEFI boot, SMP, LunaFS, IPv4/IPv6, USB HID and Ring-3 ELF programs.">
+  <meta property="og:image" content="https://silenceminds.github.io/ARKM-Kernel/assets/img/arkm-logo.jpg">
+  <meta property="og:type" content="website">
   <style>
-    :root {
-      --bg: #0d1117;
-      --surface: #161b22;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #58a6ff;
+    :root{
+      --white:#ffffff;
+      --soft:#f6f9ff;
+      --soft2:#eef4ff;
+      --ink:#0b1220;
+      --ink2:#33415c;
+      --muted:#64748f;
+      --line:#e2e9f5;
+      --line2:#cdd9ee;
+      --blue:#0f7bff;
+      --blue2:#00a3ff;
+      --violet:#7c3aed;
+      --teal:#0db5a6;
+      --amber:#f59e0b;
+      --pink:#ec4899;
+      --green:#16a34a;
+      --red:#ef4444;
+      --shadow:0 18px 45px rgba(15,60,140,.10);
+      --shadow-sm:0 8px 24px rgba(15,60,140,.08);
+      --radius:20px;
+      --font:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+      --mono:ui-monospace,"Cascadia Code",SFMono-Regular,Menlo,Consolas,monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      padding: 2rem 1.25rem;
-    }
-    .container { max-width: 820px; margin: 0 auto; }
-    header { border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 2rem; }
-    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
-    .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
-    .links a {
-      display: inline-block;
-      margin-right: 0.75rem;
-      padding: 0.45rem 0.9rem;
-      border-radius: 6px;
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      color: var(--text);
-      background: var(--surface);
-    }
-    .links a.primary { background: #1f6feb; border-color: #388bfd; color: #ffffff; }
-    h2 { font-size: 1.25rem; margin: 2rem 0 0.75rem; color: var(--text); }
-    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 0.65rem 0.85rem; border: 1px solid var(--border); }
-    th { background: var(--surface); color: var(--muted); font-weight: 600; }
-    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88rem; }
-    pre {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 1rem;
-      overflow-x: auto;
-      margin-top: 0.75rem;
-    }
-    footer {
-      margin-top: 3rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 0.85rem;
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font);background:var(--white);color:var(--ink);line-height:1.65;overflow-x:hidden}
+    img{max-width:100%;display:block}
+    a{text-decoration:none;color:var(--blue)}
+    ::selection{background:#bcd7ff}
+    .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+
+    /* ---------- announcement ticker ---------- */
+    .ticker{background:var(--ink);color:#dbeafe;overflow:hidden;white-space:nowrap;padding:.5rem 0;font-size:.8rem;font-weight:600;letter-spacing:.06em}
+    .ticker-track{display:inline-block;animation:marquee 30s linear infinite}
+    .ticker span{margin:0 1.4rem}
+    .ticker .dot{color:var(--blue2)}
+    @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+    /* ---------- nav ---------- */
+    .nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .nav-in{display:flex;align-items:center;gap:1rem;padding:.7rem 0}
+    .brand{display:flex;align-items:center;gap:.7rem;color:var(--ink)}
+    .brand img{height:52px;width:auto;border-radius:10px;object-fit:contain;box-shadow:0 4px 14px rgba(0,120,255,.35);border:2px solid #fff}
+    .brand b{font-size:1.05rem;letter-spacing:.02em}
+    .brand small{display:block;font-size:.68rem;font-weight:700;letter-spacing:.18em;color:var(--blue);text-transform:uppercase}
+    .nav-links{margin-left:auto;display:flex;align-items:center;gap:1.25rem;font-size:.92rem;font-weight:600}
+    .nav-links a{color:var(--ink2);display:inline-flex;align-items:center;line-height:1}
+    .nav-links a:hover{color:var(--blue)}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.65rem 1.2rem;border-radius:999px;font-weight:700;font-size:.92rem;border:1px solid var(--line2);color:var(--ink);background:#fff;transition:transform .2s,box-shadow .2s}
+    .btn:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+    .btn.primary{background:linear-gradient(120deg,var(--blue),var(--blue2) 55%,var(--violet));border:none;color:#fff;box-shadow:0 10px 24px rgba(0,110,255,.35)}
+    .btn.sm{padding:.5rem 1rem;font-size:.85rem}
+    @media(max-width:820px){.nav-links a:not(.btn){display:none}}
+
+    /* ---------- hero ---------- */
+    .hero{position:relative;padding:4.5rem 0 3.5rem;background:
+      radial-gradient(700px 380px at 8% -5%,rgba(0,163,255,.16),transparent 60%),
+      radial-gradient(700px 420px at 95% 10%,rgba(124,58,237,.14),transparent 60%),
+      radial-gradient(600px 300px at 50% 115%,rgba(13,181,166,.12),transparent 60%),
+      linear-gradient(180deg,#fff, var(--soft))}
+    .blob{position:absolute;border-radius:50%;filter:blur(34px);opacity:.32;pointer-events:none;animation:float 9s ease-in-out infinite}
+    .blob.b1{width:150px;height:150px;left:4%;top:12%;background:radial-gradient(circle at 35% 35%,#9fd8ff,#2f8bff)}
+    .blob.b2{width:90px;height:90px;right:7%;top:34%;background:radial-gradient(circle at 35% 35%,#d8c2ff,#8b5cf6);animation-delay:-3s}
+    .blob.b3{width:60px;height:60px;left:44%;bottom:8%;background:radial-gradient(circle at 35% 35%,#a7f3e8,#14b8a6);animation-delay:-5s}
+    @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-18px)}}
+    .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:3rem;align-items:center;position:relative}
+    @media(max-width:920px){.hero-grid{grid-template-columns:1fr}}
+    .badge{display:inline-flex;align-items:center;gap:.5rem;background:#fff;border:1px solid var(--line2);border-radius:999px;padding:.35rem .9rem;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);box-shadow:var(--shadow-sm)}
+    .badge .pulse{width:9px;height:9px;border-radius:50%;background:var(--green);animation:pulse 1.8s ease-in-out infinite}
+    @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}50%{box-shadow:0 0 0 7px rgba(22,163,74,0)}}
+    h1{font-size:clamp(2.6rem,5.4vw,4.3rem);line-height:1.04;letter-spacing:-.02em;margin:1.1rem 0 .4rem}
+    h1 .grad{background:linear-gradient(100deg,var(--blue),var(--violet) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+    .hero .tagline{font-size:1.28rem;font-weight:700;color:var(--ink2)}
+    .hero p.lead{color:var(--muted);font-size:1.06rem;margin:.8rem 0 1.6rem;max-width:34rem}
+    .hero-cta{display:flex;gap:.8rem;flex-wrap:wrap}
+    .stats{display:flex;gap:1.8rem;flex-wrap:wrap;margin-top:2.2rem}
+    .stat b{font-size:1.7rem;display:block;line-height:1.1}
+    .stat:nth-child(1) b{color:var(--blue)} .stat:nth-child(2) b{color:var(--violet)}
+    .stat:nth-child(3) b{color:var(--teal)} .stat:nth-child(4) b{color:var(--pink)}
+    .stat span{font-size:.82rem;color:var(--muted);font-weight:600}
+    .stat .count{font-size:inherit;color:inherit;font-weight:inherit}
+    .hero-card{position:relative}
+    .hero-card .frame{position:relative;border-radius:26px;padding:3px;background:conic-gradient(from var(--a,0deg),var(--blue),var(--violet),var(--pink),var(--teal),var(--blue));animation:spin-border 7s linear infinite;box-shadow:0 30px 70px rgba(15,80,200,.28)}
+    @property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+    @keyframes spin-border{to{--a:360deg}}
+    .hero-card img{border-radius:23px;width:100%;height:auto}
+    .chip{position:absolute;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:14px;padding:.5rem .85rem;font-weight:800;font-size:.82rem;box-shadow:var(--shadow);animation:bob 4.5s ease-in-out infinite}
+    .chip.c1{left:-16px;top:26px;color:var(--blue)}
+    .chip.c2{right:-10px;top:46%;color:var(--violet);animation-delay:-1.5s}
+    .chip.c3{left:14px;bottom:-16px;color:var(--teal);animation-delay:-3s}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+    @media(max-width:640px){.chip{display:none}}
+
+    /* ---------- sections ---------- */
+    section.block{padding:4.2rem 0}
+    section.alt{background:var(--soft)}
+    .kicker{font-size:.78rem;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--blue)}
+    h2.title{font-size:clamp(1.8rem,3.4vw,2.5rem);line-height:1.15;margin:.4rem 0 .6rem;letter-spacing:-.01em}
+    .sub{color:var(--muted);max-width:46rem;margin-bottom:2rem}
+    .reveal{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+    .reveal.in{opacity:1;transform:none}
+
+    .duo{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
+    @media(max-width:860px){.duo{grid-template-columns:1fr}}
+    .info{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:1.6rem;box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s}
+    .info:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+    .info h3{font-size:1.12rem;margin-bottom:.5rem}
+    .info p{color:var(--muted);font-size:.96rem}
+    .spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.9rem 1.8rem;margin-top:1.1rem}
+    @media(max-width:680px){.spec-grid{grid-template-columns:1fr}}
+    .spec{border-top:2px solid var(--soft2);padding-top:.55rem}
+    .spec b{display:block;font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.15rem}
+    .spec span{color:var(--ink2);font-size:.94rem}
+    .spec code{font-family:var(--mono);font-size:.82em;background:var(--soft2);padding:.08rem .38rem;border-radius:6px}
+    .quote{border-left:5px solid var(--blue);background:var(--soft2);border-radius:0 16px 16px 0;padding:1rem 1.2rem;font-weight:700;color:var(--ink2);margin-top:1rem}
+
+    /* ---------- boot timeline ---------- */
+    .timeline{position:relative;margin-left:.6rem;padding-left:2rem}
+    .timeline::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:3px;border-radius:3px;background:linear-gradient(180deg,var(--blue),var(--violet),var(--teal),var(--pink))}
+    .step{position:relative;padding:.4rem 0 1.5rem}
+    .step::before{content:"";position:absolute;left:-2rem;top:.55rem;width:19px;height:19px;border-radius:50%;background:#fff;border:4px solid var(--blue);box-shadow:0 0 0 4px rgba(15,123,255,.15)}
+    .step:nth-child(2)::before{border-color:var(--violet)} .step:nth-child(3)::before{border-color:var(--pink)}
+    .step:nth-child(4)::before{border-color:var(--amber)} .step:nth-child(5)::before{border-color:var(--teal)}
+    .step:nth-child(6)::before{border-color:var(--green)}
+    .step b{font-size:1.02rem}.step p{color:var(--muted);font-size:.94rem;max-width:44rem}
+    .step code{font-family:var(--mono);font-size:.82em;background:var(--soft2);padding:.1rem .4rem;border-radius:6px;color:var(--ink2)}
+
+    /* ---------- subsystem cards ---------- */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem}
+    @media(max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:620px){.grid{grid-template-columns:1fr}}
+    .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow-sm);transition:transform .25s,box-shadow .25s;position:relative;overflow:hidden}
+    .card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--acc,var(--blue))}
+    .card:hover{transform:translateY(-6px) rotate(-.2deg);box-shadow:var(--shadow)}
+    .card .icon{width:54px;height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:.95rem;letter-spacing:.03em;background:linear-gradient(135deg,var(--acc,var(--blue)),var(--acc2,var(--violet)));box-shadow:0 8px 18px rgba(20,60,140,.25);margin-bottom:1rem}
+    .card h3{font-size:1.08rem;margin-bottom:.45rem}
+    .card p{color:var(--muted);font-size:.93rem}
+    .pills{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.9rem}
+    .pill{font-size:.72rem;font-weight:700;background:var(--soft2);color:var(--ink2);border:1px solid var(--line);padding:.22rem .6rem;border-radius:999px;font-family:var(--mono)}
+    .c-blue{--acc:#0f7bff;--acc2:#38bdf8}.c-violet{--acc:#7c3aed;--acc2:#a78bfa}
+    .c-teal{--acc:#0db5a6;--acc2:#2dd4bf}.c-pink{--acc:#ec4899;--acc2:#f472b6}
+    .c-amber{--acc:#f59e0b;--acc2:#fbbf24}.c-green{--acc:#16a34a;--acc2:#4ade80}
+    .c-red{--acc:#ef4444;--acc2:#fb7185}.c-indigo{--acc:#4f46e5;--acc2:#818cf8}
+    .c-cyan{--acc:#0891b2;--acc2:#22d3ee}
+
+    /* ---------- component explorer ---------- */
+    .explorer{display:grid;grid-template-columns:300px 1fr;gap:1.3rem;margin-top:1.6rem;align-items:start}
+    @media(max-width:900px){.explorer{grid-template-columns:1fr}}
+    .comp-tools{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem;box-shadow:var(--shadow-sm)}
+    .comp-tools label{font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+    .comp-tools input{width:100%;margin:.55rem 0 .9rem;padding:.65rem .8rem;border-radius:11px;border:1.5px solid var(--line2);font-family:var(--font);font-size:.92rem}
+    .comp-tools input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(15,123,255,.15)}
+    .comp-list{display:flex;flex-direction:column;gap:.45rem}
+    .comp-btn{text-align:left;background:var(--soft);border:1.5px solid var(--line);border-radius:13px;padding:.6rem .8rem;font-family:var(--font);font-weight:700;font-size:.9rem;color:var(--ink2);cursor:pointer;display:flex;align-items:center;gap:.6rem;transition:all .18s}
+    .comp-btn .sw{width:12px;height:12px;border-radius:4px;background:var(--acc,var(--blue));flex:none}
+    .comp-btn:hover{border-color:var(--blue);transform:translateX(3px)}
+    .comp-btn.active{background:#fff;border-color:var(--blue);color:var(--ink);box-shadow:var(--shadow-sm)}
+    .comp-empty{color:var(--muted);font-size:.9rem;padding:.6rem}
+    .comp-panel{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:1.7rem;box-shadow:var(--shadow-sm);min-height:340px}
+    .comp-panel h3{font-size:1.35rem;margin-bottom:.3rem}
+    .comp-panel .sum{color:var(--muted);margin-bottom:1rem}
+    .comp-panel ul{list-style:none;display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.2rem}
+    .comp-panel li{position:relative;padding-left:1.5rem;color:var(--ink2);font-size:.95rem}
+    .comp-panel li::before{content:"▸";position:absolute;left:.2rem;color:var(--blue);font-weight:900}
+    .comp-panel code{font-family:var(--mono);font-size:.82em;background:var(--soft2);padding:.08rem .38rem;border-radius:6px}
+    .evidence{background:var(--ink);color:#b9cdf0;border-radius:13px;padding:.85rem 1.1rem;font-family:var(--mono);font-size:.82rem;margin-top:.4rem}
+    .evidence b{color:#4ade80;font-weight:700}
+    .comp-panel .pills{margin-top:0}
+
+    /* ---------- flow diagram ---------- */
+    .flow{display:flex;align-items:stretch;gap:.6rem;flex-wrap:wrap}
+    .node{flex:1 1 150px;background:#fff;border:1.5px solid var(--line2);border-radius:16px;padding:1rem .9rem;text-align:center;box-shadow:var(--shadow-sm)}
+    .node b{display:block;font-size:.95rem}
+    .node span{font-size:.78rem;color:var(--muted);font-weight:600}
+    .arrow{align-self:center;font-weight:900;color:var(--blue);font-size:1.2rem;animation:nudge 1.6s ease-in-out infinite}
+    @keyframes nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+
+    /* ---------- SMP dots ---------- */
+    .smp{background:var(--ink);border-radius:var(--radius);padding:1.8rem;color:#e8f1ff;box-shadow:var(--shadow)}
+    .smp h3{color:#fff;margin-bottom:.3rem}
+    .smp p{color:#9db4d8;font-size:.92rem;margin-bottom:1.2rem}
+    .cores{display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem}
+    @media(max-width:560px){.cores{grid-template-columns:repeat(4,1fr)}}
+    .core{aspect-ratio:1;border-radius:14px;background:#16233c;border:1px solid #26395e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;font-family:var(--mono);font-size:.72rem;color:#7d94bd;animation:core-on .6s ease both;animation-delay:var(--d,0s)}
+    .core i{width:12px;height:12px;border-radius:50%;background:#2dd4bf;box-shadow:0 0 12px #2dd4bf;animation:core-pulse 2.4s ease-in-out infinite;animation-delay:var(--d,0s)}
+    .core:nth-child(odd) i{background:#38bdf8;box-shadow:0 0 12px #38bdf8}
+    @keyframes core-on{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+    @keyframes core-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.45)}}
+
+    /* ---------- terminal ---------- */
+    .terminal{background:#0b1220;border-radius:18px;overflow:hidden;box-shadow:var(--shadow);border:1px solid #1e2c47}
+    .term-bar{display:flex;align-items:center;gap:.45rem;background:#12203a;padding:.7rem 1rem}
+    .term-bar .d{width:12px;height:12px;border-radius:50%}
+    .d.r{background:#f87171}.d.y{background:#fbbf24}.d.g{background:#4ade80}
+    .term-bar span{color:#8ea6c9;font-family:var(--mono);font-size:.78rem;margin-left:.6rem}
+    .term-body{padding:1.2rem 1.3rem 1.4rem;font-family:var(--mono);font-size:.83rem;line-height:1.75;color:#b9cdf0;min-height:300px}
+    .term-body .ln{opacity:0;transition:opacity .3s}
+    .term-body .ln.show{opacity:1}
+    .t-ok{color:#4ade80}.t-blue{color:#38bdf8}.t-pink{color:#f472b6}.t-amber{color:#fbbf24}
+    .cursor{display:inline-block;width:9px;height:1em;background:#38bdf8;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+    @keyframes blink{50%{opacity:0}}
+
+    /* ---------- media / gallery ---------- */
+    .video-card{display:block;position:relative;border-radius:24px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+    .video-card img{width:100%}
+    .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,transparent 55%,rgba(5,10,30,.55))}
+    .play .btn-play{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;box-shadow:0 16px 40px rgba(0,60,160,.4);transition:transform .25s}
+    .video-card:hover .btn-play{transform:scale(1.12)}
+    .play .btn-play::after{content:"";border-left:26px solid var(--red);border-top:15px solid transparent;border-bottom:15px solid transparent;margin-left:6px}
+    .play-cap{position:absolute;left:1.2rem;bottom:1rem;color:#fff;font-weight:800;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+
+    /* ---------- code / build ---------- */
+    .code{background:var(--ink);border-radius:16px;color:#dbeafe;font-family:var(--mono);font-size:.87rem;overflow:hidden;margin-bottom:1.2rem}
+    .code-head{display:flex;align-items:center;background:#12203a;padding:.55rem .9rem;font-size:.75rem;color:#8ea6c9}
+    .code-head button{margin-left:auto;background:#1d3357;color:#bcd7ff;border:1px solid #2b4a7a;border-radius:8px;padding:.25rem .7rem;font-family:var(--font);font-weight:700;cursor:pointer}
+    .code-head button:hover{background:#26457a}
+    .code pre{padding:1rem 1.2rem;overflow-x:auto;line-height:1.7}
+    .code .cm{color:#64748f}.code .hl{color:#4ade80}
+    .checklist{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:.5rem 1.4rem;margin-top:.6rem}
+    @media(max-width:640px){.checklist{grid-template-columns:1fr}}
+    .checklist li{color:var(--ink2);font-size:.94rem;padding-left:1.6rem;position:relative}
+    .checklist li::before{content:"✓";position:absolute;left:0;color:var(--green);font-weight:900}
+
+    /* ---------- Ring 3 apps ---------- */
+    .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3rem}
+    @media(max-width:900px){.apps{grid-template-columns:1fr}}
+    .app{border-radius:var(--radius);padding:1.6rem;color:#fff;box-shadow:var(--shadow);transition:transform .25s}
+    .app:hover{transform:translateY(-6px)}
+    .app .file{font-family:var(--mono);font-weight:800;font-size:1.15rem}
+    .app p{font-size:.92rem;opacity:.92;margin-top:.5rem}
+    .app.a1{background:linear-gradient(140deg,#0f7bff,#38bdf8)}
+    .app.a2{background:linear-gradient(140deg,#7c3aed,#c026d3)}
+    .app.a3{background:linear-gradient(140deg,#0db5a6,#16a34a)}
+    .app .kbd{font-family:var(--mono);background:rgba(255,255,255,.22);border-radius:8px;padding:.1rem .45rem;font-size:.78rem}
+
+    /* ---------- FAQ ---------- */
+    details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1rem 1.3rem;margin-bottom:.9rem;box-shadow:var(--shadow-sm)}
+    summary{font-weight:800;cursor:pointer;font-size:1rem}
+    details p{color:var(--muted);margin-top:.6rem;font-size:.94rem}
+    details[open] summary{color:var(--blue)}
+
+    /* ---------- footer ---------- */
+    footer{background:linear-gradient(180deg,var(--soft),#fff);border-top:1px solid var(--line);padding:2.6rem 0 2rem}
+    .foot{display:flex;gap:2rem;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+    .foot img.badge-img{height:26px}
+    .to-top{position:fixed;right:18px;bottom:18px;width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--violet));color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:900;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .3s}
+    .to-top.show{opacity:1;pointer-events:auto}
+
+    @media (prefers-reduced-motion: reduce){
+      *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+      html{scroll-behavior:auto}
+      .reveal{opacity:1;transform:none}
+      .term-body .ln{opacity:1}
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>ARKM Kernel</h1>
-      <p class="subtitle">64-bit x86_64 UEFI-only operating system kernel written in C and Assembly.</p>
-      <div class="links">
-        <a class="primary" href="https://github.com/silenceminds/ARKM-Kernel">GitHub Repository</a>
-        <a href="https://github.com/silenceminds/ARKM-Kernel/releases">Releases</a>
-      </div>
-    </header>
 
-    <section>
-      <h2>Architecture Layout</h2>
-      <table>
-        <thead>
-          <tr><th>Directory</th><th>Subsystem</th></tr>
-        </thead>
-        <tbody>
-          <tr><td><code>arch/x86_64/</code></td><td>UEFI handover, GDT/IDT setup, AP SMP trampoline, LAPIC &amp; paging</td></tr>
-          <tr><td><code>kernel/</code></td><td>Core synchronization primitives, syscall dispatch, panic &amp; serial log</td></tr>
-          <tr><td><code>mm/</code></td><td>Physical frame allocator, 4-level paging, heap &amp; virtual memory</td></tr>
-          <tr><td><code>sched/</code></td><td>Preemptive SMP task scheduler and context switching</td></tr>
-          <tr><td><code>security/</code></td><td>Ring-0/Ring-3 isolation, SMEP/SMAP enforcement, Aegis validation</td></tr>
-          <tr><td><code>drivers/</code></td><td>PCIe enumeration, NVMe storage, AHCI, framebuffer &amp; HID input</td></tr>
-          <tr><td><code>fs/ &amp; net/</code></td><td>Virtual filesystem layer and network protocol stack</td></tr>
-          <tr><td><code>ui/ &amp; userspace/</code></td><td>Framebuffer window compositor and ELF64 Ring-3 runtime</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section>
-      <h2>Build &amp; QEMU Verification</h2>
-      <pre>./build.sh
-./tests/qemu_smoke_test.sh</pre>
-    </section>
-
-    <footer>
-      Maintained by Aditya Aadi · Source hosted at <a href="https://github.com/silenceminds/ARKM-Kernel" style="color: var(--accent);">github.com/silenceminds/ARKM-Kernel</a>
-    </footer>
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="ticker">
+    <span>UEFI-ONLY BOOT<span class="dot"> •</span></span><span>MULTIBOOT2<span class="dot"> •</span></span><span>SMP ×12 vCPUs<span class="dot"> •</span></span><span>AMP HYBRID SCHEDULER<span class="dot"> •</span></span><span>LUNAFS JOURNAL<span class="dot"> •</span></span><span>AEGIS SMAP/SMEP/NX<span class="dot"> •</span></span><span>IPv4 + IPv6 SLAAC<span class="dot"> •</span></span><span>RING-3 ELF<span class="dot"> •</span></span><span>NVMe + AHCI<span class="dot"> •</span></span><span>USB xHCI HID<span class="dot"> •</span></span>
   </div>
+</div>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top">
+      <img src="assets/img/arkm-bird-icon.png" alt="ARKM logo">
+      <span><b>ARKM Kernel</b><small>x86_64 · UEFI · SMP · Ring 3</small></span>
+    </a>
+    <nav class="nav-links">
+      <a href="#story">Why ARKM</a>
+      <a href="#boot">Boot Journey</a>
+      <a href="#subsystems">Subsystems</a>
+      <a href="#media">Media</a>
+      <a href="#build">Build &amp; Run</a>
+      <a class="btn primary sm" href="https://github.com/silenceminds/ARKM-Kernel">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div class="wrap hero-grid">
+      <div class="reveal in">
+        <span class="badge"><span class="pulse"></span> x86_64 · UEFI-Only · SMP · Security-Hardened</span>
+        <h1>Technology<br>needs <span class="grad">ARKM.</span></h1>
+        <p class="tagline">One kernel. Every layer — proven, component by component.</p>
+        <p class="lead">Modern systems need a kernel they can verify end to end: secure boot path, predictable scheduling, crash-safe storage, real networking and a user-space boundary that actually holds. ARKM delivers all of it — and this page proves it part by part, with the source files and boot-log evidence behind every claim.</p>
+        <div class="hero-cta">
+          <a class="btn primary" href="#subsystems">Explore the kernel ↓</a>
+          <a class="btn" href="https://www.youtube.com/watch?v=sQ-p2lf3CV0">▶ Watch the demo</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b><span class="count" data-to="64">0</span>-bit</b><span>x86-64 long mode</span></div>
+          <div class="stat"><b>×<span class="count" data-to="12">0</span></b><span>SMP vCPUs tested</span></div>
+          <div class="stat"><b><span class="count" data-to="24">0</span></b><span>core source files in the build</span></div>
+          <div class="stat"><b><span class="count" data-to="2">0</span></b><span>filesystems — FAT32 + LunaFS</span></div>
+        </div>
+      </div>
+      <div class="hero-card reveal in">
+        <div class="frame"><img src="assets/img/arkm-logo.jpg" alt="ARKM logo — the ARKM mark with glowing blue accents"></div>
+        <div class="chip c1">UEFI · Multiboot2</div>
+        <div class="chip c2">SMP · AMP Scheduler</div>
+        <div class="chip c3">Ring 3 · ELF Programs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= STORY ================= -->
+  <section class="block" id="story">
+    <div class="wrap">
+      <p class="kicker reveal">Why ARKM</p>
+      <h2 class="title reveal">Now, technology needs <span style="color:var(--blue)">ARKM.</span></h2>
+      <p class="sub reveal">Systems that boot, store, network and run user code need a kernel whose every layer is understood and verifiable. ARKM is that kernel — an independent 64-bit x86_64 system with its own boot path, memory manager, scheduler, filesystems, network stack and security model. Don’t take the claim on faith: the components below are the proof.</p>
+
+      <div class="info reveal">
+        <h3>ARKM kernel — technical profile</h3>
+        <p>Everything below is implemented in the ARKM repository and exercised on every verified boot. Open the Component Explorer in the Subsystems section for file-level detail on each row.</p>
+        <div class="spec-grid">
+          <div class="spec"><b>Architecture</b><span>64-bit x86_64 in long mode; 4-level paging with 2 MiB huge leaves and per-process user address spaces (<code>mm/memory.c</code>).</span></div>
+          <div class="spec"><b>Boot path</b><span>UEFI-only: patched GRUB 2.14 EFI loader → Multiboot2 (<code>0xE85250D6</code>) → <code>efi64_start</code> → <code>ExitBootServices</code> (<code>arch/x86_64/boot.S</code>).</span></div>
+          <div class="spec"><b>Multiprocessing</b><span>ACPI MADT core discovery, INIT/SIPI application-processor wake-up, LAPIC/IOAPIC vectors 0x20/0x21/0x2C — tested to 12 vCPUs (<code>arch/x86_64/cpu.c</code>).</span></div>
+          <div class="spec"><b>Scheduling</b><span>AMP hybrid preemptive scheduler with topology profiles, rebalancing, affinity and role policy (<code>sched/scheduler.c</code>).</span></div>
+          <div class="spec"><b>Security</b><span>Aegis: SMEP/SMAP/NX hardening, per-process capabilities, and validation of every Ring-3 pointer before any kernel copy (<code>security/aegis.c</code>).</span></div>
+          <div class="spec"><b>Storage &amp; filesystems</b><span>AHCI SATA + NVMe block drivers behind a FAT32 VFS, plus LunaFS — ARKM’s journaling filesystem in <code>LUNA.VOL</code> with CRC32 superblock and redo-journal replay (<code>fs/luna.c</code>).</span></div>
+          <div class="spec"><b>Network &amp; devices</b><span>e1000 Ethernet with ARP/IPv4/ICMP/UDP/TCP/DHCP and IPv6 SLAAC/DAD; PCIe ECAM + IOMMU; xHCI USB HID with PS/2 fallback; GOP framebuffer compositor (<code>net/netstack.c</code>, <code>drivers/</code>).</span></div>
+          <div class="spec"><b>User space</b><span>Ring-3 ELF64 loader behind the <code>int 0x80</code> syscall gate (96 slots, interface to 71): APP.ELF test suite, DAEMON.ELF IPC supervisor, WEB.ELF HTTP server (<code>kernel/syscall.c</code>).</span></div>
+          <div class="spec"><b>Memory safety</b><span>Canary-protected kmalloc heap (<code>0xDEADBEEFCAFEBEEF</code>), demand paging, copy-on-write and swap handling for user pages (<code>mm/memory.c</code>).</span></div>
+          <div class="spec"><b>Verification</b><span><code>clang -Wall -Wextra -Werror</code> build gates, ELF/symbol and UEFI ISO validation, and a headless QEMU smoke test requiring 12 real boot markers (<code>build.sh</code>, <code>tests/qemu_smoke_test.sh</code>).</span></div>
+        </div>
+        <div class="quote">Every row maps to a source file and a line in a verified boot log. Open the repository, run the smoke test, check us.</div>
+      </div>
+
+      <div class="duo" style="margin-top:1.4rem">
+        <div class="info reveal">
+          <h3>One kernel — every layer accounted for</h3>
+          <ul class="checklist" style="grid-template-columns:1fr;margin-top:.8rem;gap:.65rem">
+            <li><b>Boot:</b> UEFI firmware → GRUB → Multiboot2 → <code>efi64_start</code></li>
+            <li><b>Memory:</b> PMM/VMM, 4-level paging, canary-protected heap</li>
+            <li><b>Scheduling:</b> AMP hybrid preemptive scheduler across SMP cores</li>
+            <li><b>Storage:</b> AHCI + NVMe, FAT32 VFS, journaling LunaFS</li>
+            <li><b>Network:</b> e1000 Ethernet, IPv4/IPv6, TCP/UDP, DHCP, SLAAC</li>
+            <li><b>Devices &amp; UI:</b> PCIe ECAM, xHCI HID, PS/2 input, GOP compositor</li>
+            <li><b>User space:</b> Ring-3 ELF programs via the <code>int 0x80</code> gate</li>
+          </ul>
+          <p style="margin-top:1rem">24 core files, about 22,500 lines — explore each layer in the Component Explorer below.</p>
+        </div>
+        <div class="info reveal">
+          <h3>Who needs ARKM</h3>
+          <div class="spec-grid" style="grid-template-columns:1fr;margin-top:.4rem">
+            <div class="spec"><b>Platform &amp; OS engineers</b><span>A complete, auditable kernel to study, modify and trust at the supervisor boundary — every mechanism visible in source.</span></div>
+            <div class="spec"><b>Device &amp; edge-system teams</b><span>Direct hardware control without a general-purpose OS in the middle: storage, networking and USB driven by kernel code you own.</span></div>
+            <div class="spec"><b>Educators &amp; researchers</b><span>Paging, INIT/SIPI SMP bring-up, journal replay and TCP/IPv6 in working code, verified by an automated boot test on every build.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BOOT JOURNEY ================= -->
+  <section class="block alt" id="boot">
+    <div class="wrap">
+      <p class="kicker reveal">Boot Journey</p>
+      <h2 class="title reveal">From firmware <span style="color:var(--violet)">to desktop</span> in seconds</h2>
+      <p class="sub reveal">Follow one boot of ARKM under QEMU + OVMF. Each step below is real ARKM code executing — and the terminal at the bottom of this page replays the actual serial log.</p>
+
+      <div class="timeline">
+        <div class="step reveal"><b>1 · Firmware &amp; GRUB (UEFI)</b><p>OVMF firmware starts the patched GRUB 2.14 EFI loader from the ISO’s EFI El Torito entry — there is no BIOS/SeaBIOS path at all. GRUB loads <code>arkm.elf</code> and hands over a Multiboot2 information block with the GOP framebuffer and ACPI RSDP.</p></div>
+        <div class="step reveal"><b>2 · Multiboot2 → <code>efi64_start</code></b><p>ARKM’s assembly entry validates the boot protocol, parses the framebuffer/ACPI tags, calls <code>ExitBootServices</code> and records a dynamic RGB framebuffer layout.</p></div>
+        <div class="step reveal"><b>3 · Long mode &amp; paging</b><p>The boot assembly builds 4-level page tables (including identity windows for the LAPIC at <code>0xfee00000</code>, the GPU framebuffer and the PCIe ECAM aperture), enters 64-bit long mode and installs the GDT.</p></div>
+        <div class="step reveal"><b>4 · <code>kernel_main</code> bring-up</b><p>Serial console, IDT gates, FPU, physical memory manager, TSS, virtual memory sandbox, Aegis CPU hardening (SMEP/SMAP/NX) and the kmalloc heap come online in a strict, logged sequence.</p></div>
+        <div class="step reveal"><b>5 · Devices &amp; filesystems</b><p>PCIe ECAM discovery, AHCI/NVMe storage, FAT32 validation, then LunaFS: ARKM locates or creates the <code>LUNA.VOL</code> volume, formats it on first boot, and mounts it with its redo journal active.</p></div>
+        <div class="step reveal"><b>6 · SMP wake-up (INIT/SIPI)</b><p>ACPI MADT discovery finds every core; ARKM copies the AP trampoline, sends INIT then SIPI ×2, and each application processor enters <code>ap_main</code>, enables its LAPIC and waits for runtime work.</p></div>
+        <div class="step reveal"><b>7 · Scheduler, UI &amp; Ring 3</b><p>The AMP hybrid scheduler takes over, the framebuffer compositor draws the console + dashboard, and Ring-3 ELF programs (<code>APP.ELF</code>, <code>DAEMON.ELF</code>, <code>WEB.ELF</code>) can be launched through ARKM’s syscall gate.</p></div>
+      </div>
+
+      <div class="flow reveal" style="margin-top:1rem" aria-label="Boot flow diagram">
+        <div class="node"><b>OVMF Firmware</b><span>UEFI only</span></div><div class="arrow">→</div>
+        <div class="node"><b>GRUB 2.14 EFI</b><span>patched loader</span></div><div class="arrow">→</div>
+        <div class="node"><b>Multiboot2</b><span>efi64_start</span></div><div class="arrow">→</div>
+        <div class="node"><b>ARKM Kernel</b><span>kernel_main</span></div><div class="arrow">→</div>
+        <div class="node"><b>Ring-3 ELF Apps</b><span>int 0x80 syscalls</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SUBSYSTEMS ================= -->
+  <section class="block" id="subsystems">
+    <div class="wrap">
+      <p class="kicker reveal">Inside the Kernel</p>
+      <h2 class="title reveal">Every subsystem, <span style="color:var(--teal)">built for ARKM</span></h2>
+      <p class="sub reveal">Nine neighbourhoods of the kernel, each one written for ARKM — hover a card and dive in. Source lives in <code>arch/</code>, <code>kernel/</code>, <code>mm/</code>, <code>sched/</code>, <code>security/</code>, <code>drivers/</code>, <code>fs/</code>, <code>net/</code> and <code>ui/</code>.</p>
+
+      <div class="grid">
+        <article class="card c-blue reveal"><div class="icon">CPU</div><h3>Boot &amp; CPU Core</h3><p>Multiboot2 header, long-mode transition, GDT/IDT/Syscall stubs, LAPIC + IOAPIC routing, TSC calibration and the AP trampoline for SMP bring-up.</p><div class="pills"><span class="pill">boot.S</span><span class="pill">idt.s</span><span class="pill">cpu.c</span></div></article>
+        <article class="card c-violet reveal"><div class="icon">MM</div><h3>Memory &amp; Heap</h3><p>Physical page allocator, 4-level VMM with 2&nbsp;MiB huge mappings, a canary-protected kmalloc heap, copy-on-write and swap support.</p><div class="pills"><span class="pill">mm/memory.c</span><span class="pill">PMM · VMM</span></div></article>
+        <article class="card c-red reveal"><div class="icon">AEG</div><h3>Security — Aegis</h3><p>SMEP/SMAP/NX hardening, Ring-3 pointer validation on every syscall copy, per-process capabilities and a demand-page fault controller.</p><div class="pills"><span class="pill">security/aegis.c</span><span class="pill">SMAP · SMEP</span></div></article>
+        <article class="card c-teal reveal"><div class="icon">AMP</div><h3>SMP &amp; AMP Scheduler</h3><p>ACPI-discovered cores woken with INIT/SIPI (tested to 12 vCPUs), plus ARKM’s hybrid AMP scheduler with rebalancing and dispatch.</p><div class="pills"><span class="pill">sched/scheduler.c</span><span class="pill">AMP_MODE_HYBRID</span></div></article>
+        <article class="card c-amber reveal"><div class="icon">LUN</div><h3>LunaFS Filesystem</h3><p>ARKM’s own journaling filesystem inside <code>LUNA.VOL</code>: superblock, inodes, allocation bitmap and a persistent redo journal with crash-safe replay — mounted ONLINE at boot.</p><div class="pills"><span class="pill">fs/luna.c</span><span class="pill">redo journal</span></div></article>
+        <article class="card c-green reveal"><div class="icon">FAT</div><h3>FAT32 VFS &amp; Storage</h3><p>FAT32 virtual filesystem for loading Ring-3 ELFs, on AHCI/SATA and PCIe NVMe block devices with a sector cache.</p><div class="pills"><span class="pill">fs/vfs.c</span><span class="pill">drivers/storage/</span></div></article>
+        <article class="card c-indigo reveal"><div class="icon">NET</div><h3>Network Stack</h3><p>Intel e1000 driver with Ethernet, ARP, IPv4, ICMP, UDP, TCP, DHCP — and IPv6 with SLAAC/DAD — plus BSD-style socket syscalls for Ring 3.</p><div class="pills"><span class="pill">net/netstack.c</span><span class="pill">drivers/net/e1000.c</span></div></article>
+        <article class="card c-pink reveal"><div class="icon">GPU</div><h3>Graphics &amp; UI</h3><p>GOP/VBE framebuffer drivers with a 2&nbsp;MiB GPU mapping, and a split-screen compositor: live console, window manager and system dashboard at 1280×720.</p><div class="pills"><span class="pill">drivers/video/</span><span class="pill">ui/compositor.c</span></div></article>
+        <article class="card c-cyan reveal"><div class="icon">USB</div><h3>USB, Input &amp; Audio</h3><p>xHCI controller with USB keyboard/mouse enumeration, i8042 PS/2 fallback input, and an Intel HDA audio driver.</p><div class="pills"><span class="pill">drivers/usb/xhci.c</span><span class="pill">drivers/audio/hda.c</span></div></article>
+      </div>
+
+      <!-- Component Explorer: real implementation detail, click to inspect -->
+      <div class="reveal" style="margin-top:2.2rem">
+        <h3 style="font-size:1.4rem">Component Explorer — inspect the proof</h3>
+        <p style="color:var(--muted);max-width:46rem;margin:.4rem 0 0">Pick a component (or search). Each entry lists the exact source files, the mechanisms ARKM implements, and the boot-log or build evidence that proves it runs.</p>
+        <div class="explorer">
+          <div class="comp-tools">
+            <label for="compFilter">Filter components</label>
+            <input id="compFilter" type="search" placeholder="e.g. journal, SMP, TCP, heap…" autocomplete="off">
+            <div class="comp-list" id="compList"></div>
+          </div>
+          <div class="comp-panel" id="compPanel" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="duo" style="margin-top:1.6rem">
+        <div class="smp reveal">
+          <h3>Watch 12 cores wake up</h3>
+          <p>ARKM discovers cores from ACPI, then INIT/SIPI-wakes each application processor. Locally tested to 12 vCPUs; CI proves 4/4 under QEMU TCG. Dots light up as cores come online.</p>
+          <div class="cores" id="cores"></div>
+        </div>
+        <div class="terminal reveal">
+          <div class="term-bar"><span class="d r"></span><span class="d y"></span><span class="d g"></span><span>arkm — serial boot log (replay)</span></div>
+          <div class="term-body" id="termBody"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MEDIA ================= -->
+  <section class="block alt" id="media">
+    <div class="wrap">
+      <p class="kicker reveal">Media</p>
+      <h2 class="title reveal">See ARKM <span style="color:var(--pink)">run</span></h2>
+      <p class="sub reveal">The full boot-to-desktop story on video — UEFI boot, SMP bring-up and a real ARKM console session.</p>
+
+      <a class="video-card reveal" href="https://www.youtube.com/watch?v=sQ-p2lf3CV0" target="_blank" rel="noopener" aria-label="Watch the ARKM Kernel video demo on YouTube">
+        <img src="https://img.youtube.com/vi/sQ-p2lf3CV0/maxresdefault.jpg" alt="ARKM Kernel video demo thumbnail" loading="lazy">
+        <span class="play"><span class="btn-play"></span></span>
+        <span class="play-cap">ARKM Kernel — Video Demo · Watch on YouTube</span>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ================= BUILD ================= -->
+  <section class="block" id="build">
+    <div class="wrap">
+      <p class="kicker reveal">Build &amp; Run</p>
+      <h2 class="title reveal">Boot ARKM <span style="color:var(--amber)">yourself</span></h2>
+      <p class="sub reveal">Friendly version: install the toolchain, run one script, and ARKM builds itself — Ring-3 apps, kernel, FAT32 disk and a UEFI-only ISO — then boots in QEMU under OVMF.</p>
+
+      <div class="duo">
+        <div class="reveal">
+          <div class="code">
+            <div class="code-head"><span>terminal — build everything</span><button data-copy="buildCmd">Copy</button></div>
+            <pre id="buildCmd"><span class="cm"># 1 · Build kernel + Ring-3 apps + UEFI ISO (and FAT32 disks)</span>
+UPDATE_RUNTIME_DISK=1 ./build.sh
+
+<span class="cm"># 2 · Boot it in QEMU (Q35 + OVMF, 512 MiB, 12 vCPUs)</span>
+./run-arkm-uefi-only-qemu.sh
+
+<span class="cm"># 3 · Headless smoke test (what CI runs)</span>
+./tests/qemu_smoke_test.sh</pre>
+          </div>
+          <div class="code">
+            <div class="code-head"><span>what the build proves</span><button data-copy="gateCmd">Copy</button></div>
+            <pre id="gateCmd"><span class="hl">PASS</span> source architecture gates (AMP / LUNA / Aegis anchors)
+<span class="hl">PASS</span> clang -Wall -Wextra -Werror on every kernel file
+<span class="hl">PASS</span> interrupt-stub ownership (idt.o owns all stubs)
+<span class="hl">PASS</span> ELF64 x86-64 + required symbols linked
+<span class="hl">PASS</span> UEFI PE32+ loader + EFI-only El Torito ISO</pre>
+          </div>
+        </div>
+        <div class="reveal">
+          <div class="info">
+            <h3>Prerequisites</h3>
+            <div class="pills" style="margin-top:.4rem">
+              <span class="pill">clang + ld.lld</span><span class="pill">mtools</span><span class="pill">xorriso</span><span class="pill">qemu-system-x86_64</span><span class="pill">OVMF firmware</span>
+            </div>
+            <p style="margin-top:.9rem">On Windows use MSYS2 (UCRT64) or WSL; on Linux/macOS the same script works natively. Useful knobs: <code>SMP_CPUS=1</code> for a single-CPU diagnostic boot, <code>QEMU_PROFILE=legacy</code> for an E1000-only machine, <code>RUN_QEMU=1</code> to launch QEMU straight from the build.</p>
+          </div>
+          <div class="info" style="margin-top:1.3rem">
+            <h3>Verified boot markers</h3>
+            <p>The smoke test watches the serial log for real ARKM milestones:</p>
+            <ul class="checklist">
+              <li><code>[BOOT-TRACE] kernel_main entered</code></li>
+              <li><code>[UEFI] ExitBootServices PASS</code></li>
+              <li><code>[PCI-ECAM] READY</code></li>
+              <li><code>[VFS] FAT32 boot sector validated</code></li>
+              <li><code>[LUNA] filesystem mounted ONLINE</code></li>
+              <li><code>[SMP] final online/discovered=N/N</code></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RING 3 ================= -->
+  <section class="block alt" id="ring3">
+    <div class="wrap">
+      <p class="kicker reveal">Ring-3 Programs</p>
+      <h2 class="title reveal">User space, <span style="color:var(--green)">the ARKM way</span></h2>
+      <p class="sub reveal">ARKM loads real ELF64 programs into Ring 3 and serves them through its own <code>int 0x80</code> syscall gate — with Aegis validating every pointer that crosses the boundary.</p>
+      <div class="apps">
+        <div class="app a1 reveal"><div class="file">APP.ELF</div><p>The VYOM test suite: nine interactive modules covering Aegis pointer validation, memory protection, IPC, Ring-3 <code>cli</code>, fault recovery, stack overflow, storage, UI rendering and E1000 broadcast. Press <span class="kbd">1</span>–<span class="kbd">9</span> in the console.</p></div>
+        <div class="app a2 reveal"><div class="file">DAEMON.ELF</div><p>Ring-3 IPC supervisor daemon: ARKM’s service manager watches over user processes, restarts crashed services and keeps the microkernel responsive.</p></div>
+        <div class="app a3 reveal"><div class="file">WEB.ELF</div><p>Multi-worker HTTP server living entirely in Ring 3. With QEMU port-forwarding on, try it from your host: <span class="kbd">curl http://localhost:8080</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="block" id="faq">
+    <div class="wrap" style="max-width:860px">
+      <p class="kicker reveal">Friendly FAQ</p>
+      <h2 class="title reveal">Questions, <span style="color:var(--blue)">answered honestly</span></h2>
+      <p class="sub reveal">New to ARKM? Start here.</p>
+
+      <details class="reveal"><summary>Is ARKM based on Linux?</summary><p>No. ARKM is an independent kernel implemented in C and x86-64 Assembly with its own boot-protocol handling, paging, scheduler, filesystems (FAT32 + LunaFS), network stack and syscall ABI (<code>int 0x80</code>, two-parameter). It targets the same x86_64 hardware, but every subsystem is ARKM’s own implementation — verified by the build gates and boot markers listed on this page.</p></details>
+      <details class="reveal"><summary>How does ARKM boot?</summary><p>UEFI firmware loads the patched GRUB 2.14 EFI application from the ISO’s EFI-only El Torito entry. GRUB loads the Multiboot2 ELF, ARKM’s <code>efi64_start</code> processes the framebuffer/ACPI tags, exits UEFI boot services, builds its page tables, enters long mode and continues in <code>kernel_main</code>. There is deliberately no BIOS/SeaBIOS path.</p></details>
+      <details class="reveal"><summary>What is LunaFS?</summary><p>ARKM’s own journaling filesystem, stored in a <code>LUNA.VOL</code> file on the FAT32 disk. It has a checksummed superblock, fixed inodes, an allocation bitmap and a persistent redo journal (11 sectors) that replays interrupted transactions at mount — crash-safe metadata with “filesystem mounted ONLINE” at every successful boot.</p></details>
+      <details class="reveal"><summary>Can I run my own programs?</summary><p>Yes — build an x86_64 ELF64 program like the samples in <code>userspace/</code> (APP, DAEMON, WEB), place it on the FAT32 disk image, and launch it from the ARKM console. It runs in Ring 3 and talks to the kernel through the <code>int 0x80</code> gate; Aegis validates every user pointer first.</p></details>
+      <details class="reveal"><summary>How is ARKM tested?</summary><p>Every build compiles with <code>-Wall -Wextra -Werror</code>, passes source/symbol gates, and validates the UEFI PE loader, El Torito catalog and Multiboot2 header. The headless QEMU smoke test (<code>tests/qemu_smoke_test.sh</code>) boots the ISO under OVMF/Q35 and requires the full milestone log — GRUB → kernel_main → SMP all-online — before declaring PASS.</p></details>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div style="display:flex;gap:.8rem;align-items:center">
+      <img src="assets/img/arkm-logo.jpg" alt="ARKM logo" style="height:58px;width:auto;border-radius:12px">
+      <div><b>ARKM Kernel</b><br><span style="color:var(--muted);font-size:.88rem">Maintained by Aditya Aadi · GPL-3.0 · C and x86-64 Assembly · x86_64 UEFI-only</span></div>
+    </div>
+    <div style="display:flex;gap:1.4rem;align-items:center;flex-wrap:wrap">
+      <a href="https://github.com/silenceminds/ARKM-Kernel/actions/workflows/ci.yml"><img class="badge-img" src="https://github.com/silenceminds/ARKM-Kernel/actions/workflows/ci.yml/badge.svg" alt="ARKM Kernel CI status"></a>
+      <a href="https://github.com/silenceminds/ARKM-Kernel"><b>GitHub Repository ↗</b></a>
+      <a href="https://www.youtube.com/watch?v=sQ-p2lf3CV0"><b>Video Demo ↗</b></a>
+    </div>
+  </div>
+</footer>
+
+<a class="to-top" id="toTop" href="#top" aria-label="Back to top">↑</a>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Duplicate ticker content for a seamless loop */
+  var tick = document.getElementById("ticker");
+  if (tick) tick.innerHTML += tick.innerHTML;
+
+  /* Scroll reveal */
+  var revealEls = document.querySelectorAll(".reveal");
+  if (reduced || !("IntersectionObserver" in window)) {
+    revealEls.forEach(function(el){ el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } });
+    }, {threshold: 0.12});
+    revealEls.forEach(function(el){ io.observe(el); });
+  }
+
+  /* Animated counters */
+  function animateCount(el){
+    var to = parseInt(el.getAttribute("data-to"), 10) || 0;
+    if (reduced || to === 0) { el.textContent = to; return; }
+    var start = null, dur = 1100;
+    function step(ts){
+      if (!start) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      el.textContent = Math.round(to * p);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  var counters = document.querySelectorAll(".count");
+  if ("IntersectionObserver" in window && !reduced) {
+    var cio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting){ animateCount(e.target); cio.unobserve(e.target); } });
+    }, {threshold: 0.4});
+    counters.forEach(function(el){ cio.observe(el); });
+  } else { counters.forEach(animateCount); }
+
+  /* SMP cores light up */
+  var coresBox = document.getElementById("cores");
+  if (coresBox) {
+    var html = "";
+    for (var i = 0; i < 12; i++) {
+      html += '<div class="core" style="--d:' + (i * 0.35) + 's"><i></i>CPU ' + i + '</div>';
+    }
+    coresBox.innerHTML = html;
+  }
+
+  /* Serial boot-log replay (real ARKM markers, verified in QEMU) */
+  var lines = [
+    '[BOOT-TRACE] <span class="t-blue">EFI64 entry reached</span>',
+    '[UEFI] <span class="t-ok">ExitBootServices PASS</span>',
+    '[BOOT-TRACE] <span class="t-blue">kernel_main entered</span>',
+    '[AEGIS] CPU hardening initialized',
+    '[PCI-ECAM] <span class="t-ok">READY</span>',
+    '[STORAGE] AHCI ATA disk port online',
+    '[VFS] FAT32 boot sector validated',
+    '[LUNA] <span class="t-pink">format complete; persistent redo journal ONLINE</span>',
+    '[SMP] AP entered ap_main <span class="t-amber">×3</span>',
+    '[SMP] <span class="t-ok">final online/discovered=4/4</span>',
+    '[ARKM xHCI] enumeration summary · hid_devices=2',
+    '[SMP] runtime wake IPIs sent=3'
+  ];
+  var termBody = document.getElementById("termBody");
+  function playTerm(){
+    if (!termBody) return;
+    termBody.innerHTML = "";
+    lines.forEach(function(line, idx){
+      var div = document.createElement("div");
+      div.className = "ln"; div.innerHTML = line;
+      termBody.appendChild(div);
+      if (reduced) { div.classList.add("show"); }
+      else { setTimeout(function(){ div.classList.add("show"); }, 350 + idx * 420); }
+    });
+    if (!reduced) {
+      /* Blinking cursor rides the most recently revealed line. */
+      lines.forEach(function(_, idx){
+        setTimeout(function(){
+          var shown = termBody.querySelectorAll(".ln.show");
+          var last = shown[shown.length - 1];
+          if (!last) return;
+          termBody.querySelectorAll(".cursor").forEach(function(c){ c.remove(); });
+          var cur = document.createElement("span");
+          cur.className = "cursor";
+          last.appendChild(cur);
+        }, 350 + idx * 420 + 300);
+      });
+    }
+  }
+  if (termBody) {
+    if (reduced || !("IntersectionObserver" in window)) playTerm();
+    else {
+      var tio = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if(e.isIntersecting){ playTerm(); tio.disconnect(); } });
+      }, {threshold: 0.3});
+      tio.observe(termBody);
+    }
+  }
+
+  /* Copy buttons */
+  document.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var el = document.getElementById(btn.getAttribute("data-copy"));
+      if (!el || !navigator.clipboard) return;
+      navigator.clipboard.writeText(el.innerText).then(function(){
+        var old = btn.textContent;
+        btn.textContent = "Copied ✓";
+        setTimeout(function(){ btn.textContent = old; }, 1600);
+      }).catch(function(){});
+    });
+  });
+
+  /* ---------- Component Explorer (real implementation detail) ---------- */
+  var COMPONENTS = [
+    { name:"Boot & UEFI Handover", color:"#0f7bff",
+      summary:"UEFI firmware to ARKM long mode: GRUB loads the Multiboot2 payload, ARKM parses tags, exits boot services and builds the first page tables.",
+      points:[
+        "Multiboot2 header (magic <code>0xE85250D6</code>) with 8-byte aligned tags: EFI boot-services, EFI amd64 entry (<code>efi64_start</code>), information request, framebuffer request — validated structurally at build time.",
+        "EFI handover parses the GOP framebuffer tag and ACPI RSDP v1/v2 tags, then loops <code>ExitBootServices</code> with <code>GetMemoryMap</code> refresh (up to 4 attempts) before committing.",
+        "Patched GRUB 2.14 x86_64-efi relocator preserves the firmware CR3/PML4 so the handoff keeps valid mappings.",
+        "Bootstrap paging: PML4[0] → PDPT → 2 MiB PDEs covering 0–4 GiB, including LAPIC (<code>0xfee00000</code>), framebuffer and the 4–5 GiB PCI ECAM aperture."
+      ],
+      files:["arch/x86_64/boot.S","init/main.c (arkm_efi_prepare_multiboot2)","build.sh (Multiboot2 validator)"],
+      evidence:"[UEFI] ExitBootServices PASS · [BOOT-TRACE] EFI64 entry reached" },
+    { name:"CPU, LAPIC/IOAPIC & SMP Bring-up", color:"#7c3aed",
+      summary:"Every core discovered from ACPI and woken by INIT/SIPI — tested to 12 vCPUs locally, 4/4 in CI.",
+      points:[
+        "ACPI MADT enumeration of local APIC IDs; BSP records its profile before wake-up.",
+        "AP trampoline copied to low memory; INIT followed by two SIPIs per application processor; each AP enters <code>ap_main</code>, enables its LAPIC and parks until the runtime gate opens.",
+        "Legacy PIC masked; IOAPIC routes IRQ0/1/12 to vectors <code>0x20</code> (timer), <code>0x21</code> (keyboard), <code>0x2C</code> (mouse); TSC cross-core calibration after all-online.",
+        "32 per-core stack slots reserved in the boot layout; runtime wake IPIs release parked APs into scheduler/service work."
+      ],
+      files:["arch/x86_64/cpu.c","arch/x86_64/boot.S (AP trampoline)","drivers/bus/acpi.c"],
+      evidence:"[SMP] final online/discovered=N/N · [SMP] runtime wake IPIs sent=" },
+    { name:"Memory Manager — PMM & VMM", color:"#a855f7",
+      summary:"Physical frames and 4-level virtual memory for kernel and per-process user address spaces.",
+      points:[
+        "Physical page allocator initialised from the EFI memory map (<code>arkm_efi_static_memory_map</code>); contiguous-run allocation/free with bounds checks.",
+        "4-level walkers for kernel and user PML4s; 2 MiB huge-page leaves recognised and split safely for 4 KiB user mappings.",
+        "Per-process sandbox address space (<code>user_pml4</code>/<code>user_pd</code>) switched via CR3; TLB shootdown IPIs keep SMP mappings coherent.",
+        "Demand-page fault path, copy-on-write registration/fault handling and swap-out/in marking for user pages."
+      ],
+      files:["mm/memory.c","include/arkm/mm.h","init/main.c (init_vmm_and_sandbox)"],
+      evidence:"vmm_map_page · app_vmm_map_user_page · arkm_tlb_shootdown (mm/memory.c)" },
+    { name:"Kernel Heap — kmalloc/kfree", color:"#ec4899",
+      summary:"First-fit heap with splitting, coalescing and a corruption canary on every block.",
+      points:[
+        "Blocks carry <code>HEAP_CANARY 0xDEADBEEFCAFEBEEF</code>; allocation sets it, free clears it — corrupted or double frees are rejected instead of corrupting the heap.",
+        "Requests rounded to 8 bytes with overflow checked before rounding; blocks split when the remainder fits a header plus a minimum payload.",
+        "Free coalesces adjacent free blocks in the same pass; all operations run under an irqsave heap lock for SMP safety.",
+        "The four heap pages are reserved from the PMM up front, so the heap can never be handed to another subsystem."
+      ],
+      files:["mm/memory.c (kmalloc_init/kmalloc/kfree)","include/arkm/types.h (HEAP_CANARY, heap_block_t)"],
+      evidence:"HEAP_CANARY 0xDEADBEEFCAFEBEEF (include/arkm/types.h:98)" },
+    { name:"Aegis Security Layer", color:"#ef4444",
+      summary:"Hardware hardening plus a software gate on every pointer that crosses from Ring 3.",
+      points:[
+        "CPUID-detected SMEP, SMAP and NX bits enabled in CR4/EFER at <code>aegis_cpu_security_init</code>; supervisor pages have U/S cleared before SMEP turns on.",
+        "<code>validate_user_pointer</code> / writable variant walk the caller’s user PML4 page by page (mapped + writable) before any copy.",
+        "<code>aegis_copy_from_user/to_user</code> keep the SMAP AC window (<code>stac</code>/<code>clac</code>) open only for the validated copy itself.",
+        "Per-process capability records keyed by CR3 are issued at attach (IPC/NET/FS/MEM/EXEC; ADMIN/DEVICE only for uid 0) and checked per syscall number; a quarantine counter can freeze all but exit."
+      ],
+      files:["security/aegis.c","arch/x86_64/idt.s (SMAP clac in stubs)"],
+      evidence:"[AEGIS] CPU hardening initialized" },
+    { name:"AMP Hybrid Scheduler", color:"#0db5a6",
+      summary:"SMP-aware hybrid (AMP) scheduling: foundation, rebalancing and dispatch as first-class kernel services.",
+      points:[
+        "<code>amp_foundation_init</code> builds topology/runqueues after SMP online; <code>amp_rebalance_tasks</code> redistributes tasks by recorded CPU profiles, priorities, roles and affinities.",
+        "<code>amp_dispatch_once</code> and the timer tick (<code>scheduler_tick</code>/<code>timer_handler</code>) drive preemptive dispatch; LUNA/FS locks cooperate via per-CPU preemption-depth counters the tick respects.",
+        "Ring-3 policy is controllable: syscall 64 sets affinity masks and AMP roles per PID; namespace CPU masks bound container-like groups."
+      ],
+      files:["sched/scheduler.c","kernel/resource_mgr.c","arch/x86_64/cpu.c (scheduler_tick)"],
+      evidence:"Build gates require amp_foundation_init / amp_rebalance_tasks / amp_dispatch_once in the linked ELF" },
+    { name:"LunaFS — Journaling Filesystem", color:"#f59e0b",
+      summary:"ARKM’s own filesystem in LUNA.VOL: checksummed superblock, inodes, bitmap and a persistent redo journal.",
+      points:[
+        "Volume geometry: 8,192 sectors (4 MiB) as a contiguous FAT chain — superblock sector 0, bitmap sectors 1–2, inodes from sector 4 (16 sectors), journal sectors 20–31, data from sector 32.",
+        "Superblock protected by CRC32; invalid superblock on a fresh volume triggers a safe format (journal clear → bitmap → inodes → default dirs system/server/apps/data).",
+        "Redo journal v2: payload sectors (up to 11) + PREPARED header + CRCs are flushed before home writes; mount replays idempotently; legacy v1/Phase-3 layouts migrate explicitly.",
+        "Transactions stage sector images with in-memory snapshots and roll back on abort; dirty volumes rebuild the bitmap from inodes at mount.",
+        "Verified end-to-end in QEMU: first boot formats, second boot mounts the same volume ONLINE with journal replay PASS."
+      ],
+      files:["fs/luna.c","fs/vfs.c (fat32_create_luna_volume)"],
+      evidence:"[LUNA] filesystem mounted ONLINE; redo journal ACTIVE" },
+    { name:"FAT32 VFS & Block Storage", color:"#16a34a",
+      summary:"FAT32 for program/state loading on AHCI SATA and NVMe block devices, behind a sector cache.",
+      points:[
+        "FAT32 boot-sector validation, root-directory entry search, contiguous free-run scanning and FAT chain allocation — used to create LUNA.VOL and to locate STATE.BIN.",
+        "AHCI READ/WRITE DMA EXT (0x25/0x35) through per-port command headers; FLUSH CACHE EXT (0xEA) as the persistence barrier under irqsave I/O locks.",
+        "NVMe: admin + IO queue pairs, doorbells, and page-aligned bounce buffers for unaligned kernel buffers.",
+        "Advanced sector cache retains dirty after-images until journal-aware flush, so a failed write is never silently lost."
+      ],
+      files:["fs/vfs.c","drivers/storage/block.c","drivers/bus/pci.c (ECAM/BAR)"],
+      evidence:"[VFS] FAT32 boot sector validated · [STORAGE] AHCI ATA disk port online" },
+    { name:"Network Stack — IPv4/IPv6", color:"#4f46e5",
+      summary:"e1000-driven Ethernet stack: ARP, IPv4, ICMP, UDP, TCP, DHCP and IPv6 SLAAC/DAD with socket syscalls.",
+      points:[
+        "Intel e1000 descriptors + MMIO; Ethernet framing with ARP resolution and IPv4/ICMP echo and error handling.",
+        "TCP state machine with sequence/ACK tracking, retransmit timers and pseudo-header checksums (checksummed via a byte copy of the packed pseudo-header).",
+        "DHCP client for user-network addressing (QEMU profile: 10.0.2.0/24); IPv6 neighbour discovery, SLAAC and duplicate-address detection.",
+        "Socket syscalls (socket/bind/listen/accept/recv/send family, numbers 11–19) back the Ring-3 WEB server on port 80."
+      ],
+      files:["net/netstack.c","drivers/net/e1000.c","kernel/syscall.c (sys_send)"],
+      evidence:"[PCI-ECAM] READY · e1000 link via QEMU hostfwd 8080→80 (WEB.ELF)" },
+    { name:"Graphics & Compositor UI", color:"#db2777",
+      summary:"GOP framebuffer pipeline feeding a split-screen console + dashboard window manager.",
+      points:[
+        "Dynamic GOP mode from Multiboot2: pitch, width, height and RGB channel layout parsed at boot (verified 1280×720×32, pitch 0x1400); 2 MiB GPU mapping with PAT WC→UC fallback.",
+        "A 1280×720 back buffer with damage-rectangle tracking so redraws touch only dirty regions (full-dirty fallback for small updates).",
+        "Two windows: interactive console (prompt, line editing, shell commands) and a live dashboard (RAM, SMP tasks, hardware discovery drawer).",
+        "Ring-3 UI syscalls (draw rect/text, numbers 9–10) render oriented text (vertical/horizontal) into the same damage pipeline."
+      ],
+      files:["drivers/video/framebuffer.c","ui/compositor.c","init/main.c (framebuffer adopt)"],
+      evidence:"[UEFI] Multiboot2 dynamic RGB framebuffer accepted" },
+    { name:"PCIe, USB xHCI, Input & Audio", color:"#0891b2",
+      summary:"ECAM discovery for every device; xHCI HID enumeration with a PS/2 fallback that always works.",
+      points:[
+        "PCIe ECAM via MCFG: configuration aperture mapped once (4–5 GiB virtual window), BARs read/mapped UC per device, IOMMU (DMAR/IVRS) probed and reported fail-closed.",
+        "xHCI: capability/operational/doorbell/runtime register bases parsed from BAR; command + event rings; slot enable → address device → configure HID boot protocol (keyboard + mouse).",
+        "Control transfers DMA through a static bounce buffer so ring TRBs never point at caller stack memory.",
+        "i8042 PS/2 keyboard/mouse IRQ handlers (vectors 0x21/0x2C) with first-packet diagnostics, plus a polling fallback in the idle loop; Intel HDA audio driver in the build."
+      ],
+      files:["drivers/bus/pci.c","drivers/usb/xhci.c","drivers/input/hid.c","drivers/audio/hda.c"],
+      evidence:"[ARKM xHCI] enumeration summary · hid_devices=2" },
+    { name:"Syscall Gate & Ring-3 Runtime", color:"#059669",
+      summary:"The int 0x80 gate: ELF loading, 16-slot fd table, pipes, futexes and VM syscalls behind Aegis validation.",
+      points:[
+        "Two-parameter ABI: number in <code>rdi</code>, one pointer/value in <code>rsi</code>, result in <code>rax</code>; gate DPL3 so only Ring 3 can invoke it; handlers run on the process TSS RSP0 stack.",
+        "96-slot syscall table; interface numbers run to 71 (disk, IPC, net, UI, exec, fd I/O, brk, Luna native ABI, signals, pipes, VM map/unprotect, capabilities, scheduler policy, audit).",
+        "Every numbered handler is pre-validated by <code>aegis_validate_extended</code> for pointer range, direction and capability before touching user memory.",
+        "ELF loader maps PT_LOAD segments into a fresh user PML4 and jumps to Ring 3; fd table (16 entries), pipe ring buffers, futex buckets and the brk heap back APP/DAEMON/WEB."
+      ],
+      files:["kernel/syscall.c","arch/x86_64/idt.s (syscall_stub)","userspace/app.c · daemon.c · webserver.c"],
+      evidence:"Required ELF symbols gate: kernel_main, timer_handler, scheduler_tick, luna_* …" },
+    { name:"Build & Verification System", color:"#334155",
+      summary:"A production-style build: strict warnings, architecture gates, ISO validation and a boot smoke test that must pass.",
+      points:[
+        "24 core files (≈22,500 lines) compiled with <code>clang -target x86_64-unknown-elf -Wall -Wextra -Werror</code> and linked with ld.lld; Ring-3 apps built to the same strictness.",
+        "Gates before packaging: AMP/LUNA/Aegis source anchors, interrupt-stub ownership (boot.o must define none, idt.o all seven), ELF64 + required-symbol certification.",
+        "UEFI-only ISO: PE32+ loader validation, El Torito EFI-entry-only catalog check (BIOS entry rejected), Multiboot2 structural validation; previous ISO preserved until the new one passes.",
+        "Deterministic FAT32 runtime disk (mtools) with APP/DAEMON/WEB + STATE.BIN; headless QEMU smoke test requires 12 serial markers including SMP N/N online."
+      ],
+      files:["build.sh","tests/qemu_smoke_test.sh",".github/workflows/ci.yml"],
+      evidence:"ARKM BUILD RESULT: UEFI BUILD/IMAGE PASS · smoke test PASS (12/12 markers)" }
+  ];
+
+  var compList = document.getElementById("compList");
+  var compPanel = document.getElementById("compPanel");
+  var compFilter = document.getElementById("compFilter");
+  var activeComp = 0;
+
+  function renderCompList(filter){
+    if (!compList) return;
+    var q = (filter || "").trim().toLowerCase();
+    compList.innerHTML = "";
+    var shown = 0;
+    COMPONENTS.forEach(function(c, i){
+      var hay = (c.name + " " + c.summary + " " + c.files.join(" ") + " " + c.points.join(" ")).toLowerCase();
+      if (q && hay.indexOf(q) === -1) return;
+      shown++;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "comp-btn" + (i === activeComp ? " active" : "");
+      b.innerHTML = '<span class="sw" style="--acc:' + c.color + '"></span>' + c.name;
+      b.addEventListener("click", function(){ activeComp = i; renderCompList(compFilter ? compFilter.value : ""); renderCompPanel(); });
+      compList.appendChild(b);
+    });
+    if (!shown) compList.innerHTML = '<div class="comp-empty">No component matches. Clear the filter.</div>';
+  }
+  function renderCompPanel(){
+    if (!compPanel) return;
+    var c = COMPONENTS[activeComp];
+    var pills = c.files.map(function(f){ return '<span class="pill">' + f + "</span>"; }).join("");
+    var pts = c.points.map(function(p){ return "<li>" + p + "</li>"; }).join("");
+    compPanel.innerHTML =
+      '<div class="pills" style="margin-bottom:.7rem">' + pills + "</div>" +
+      "<h3>" + c.name + "</h3>" +
+      '<p class="sum">' + c.summary + "</p>" +
+      "<ul>" + pts + "</ul>" +
+      '<div class="evidence"><b>Evidence:</b> ' + c.evidence + "</div>";
+  }
+  if (compList && compPanel) {
+    renderCompList("");
+    renderCompPanel();
+    if (compFilter) compFilter.addEventListener("input", function(){ renderCompList(compFilter.value); });
+  }
+
+  /* Back-to-top */
+  var toTop = document.getElementById("toTop");
+  window.addEventListener("scroll", function(){
+    if (toTop) toTop.classList.toggle("show", window.scrollY > 600);
+  }, {passive: true});
+})();
+</script>
 </body>
 </html>

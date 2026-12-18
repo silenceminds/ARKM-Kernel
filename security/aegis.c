@@ -72,8 +72,10 @@ int validate_user_writable_pointer(uint64_t ptr, size_t size) {
 }
 
 int aegis_copy_from_user(void* dst, uint64_t src, size_t size) {
-    if ((!dst && size != 0U) || !validate_user_pointer(src, size)) return 0;
+    /* A zero-length copy dereferences neither pointer; validate_user_pointer
+     * rejects size 0, so handle it before validation. */
     if (size == 0U) return 1;
+    if (!dst || !validate_user_pointer(src, size)) return 0;
     /* Keep the SMAP AC window limited to this validated copy. */
     if (__atomic_load_n(&aegis_smap_enabled, __ATOMIC_ACQUIRE))
         __asm__ volatile("stac" ::: "memory");
@@ -84,8 +86,8 @@ int aegis_copy_from_user(void* dst, uint64_t src, size_t size) {
 }
 
 int aegis_copy_to_user(uint64_t dst, const void* src, size_t size) {
-    if ((!src && size != 0U) || !validate_user_writable_pointer(dst, size)) return 0;
     if (size == 0U) return 1;
+    if (!src || !validate_user_writable_pointer(dst, size)) return 0;
     if (__atomic_load_n(&aegis_smap_enabled, __ATOMIC_ACQUIRE))
         __asm__ volatile("stac" ::: "memory");
     memcpy((void*)(uintptr_t)dst, src, size);

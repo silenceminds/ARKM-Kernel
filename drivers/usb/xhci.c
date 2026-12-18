@@ -407,14 +407,25 @@ uint16_t arkm_x7_xhci_speed_mps(uint8_t speed){if(speed>=4U)return 512U;if(speed
 uint64_t arkm_x7_xhci_setup_packet(uint8_t rt,uint8_t req,uint16_t value,uint16_t index,uint16_t len){return (uint64_t)rt|((uint64_t)req<<8)|((uint64_t)value<<16)|((uint64_t)index<<32)|((uint64_t)len<<48);}
 
 int arkm_x7_xhci_control(arkm_x7_usb_host_t* h,arkm_x7_usb_device_t* d,uint8_t slot,uint16_t mps0,uint8_t rt,uint8_t req,uint16_t value,uint16_t index,void* data,uint16_t len) {
+    /* DMA must never target the caller's stack buffer (the only caller
+     * passes stack arrays): the TRB remains in the persistent EP0 ring
+     * after this returns, and a timed-out transfer could otherwise write
+     * to reused stack. Use a static bounce buffer; the sole caller runs
+     * under arkm_x7_usb_lock during enumeration, serialising its use. */
+    static uint8_t control_bounce[ARKM_X7_XHCI_MAX_CONFIG];
+    uint8_t* dma_buf = (uint8_t*)data;
     if(h) h->last_transfer_cc=0xFFU;
     if (!d || !h) return 0;
-    if (len && (!data ||
-        !arkm_iommu_prepare_dma((uint8_t)arkm_xusb.bus,
+    if (len) {
+        if (!data || len > sizeof(control_bounce)) return 0;
+        if (!(rt & 0x80U)) memcpy(control_bounce, data, len);
+        dma_buf = control_bounce;
+        if (!arkm_iommu_prepare_dma((uint8_t)arkm_xusb.bus,
                                 (uint8_t)arkm_xusb.slot,
                                 (uint8_t)arkm_xusb.func,
-                                (uint64_t)(uintptr_t)data, len, 3U, NULL)))
-        return 0;
+                                (uint64_t)(uintptr_t)dma_buf, len, 3U, NULL))
+            return 0;
+    }
     arkm_x7_trb_t* r = (arkm_x7_trb_t*)d->ep0_ring;
     if (!r || !h->active) return 0;
     uint16_t idx=d->ep0_index;
@@ -431,7 +442,7 @@ int arkm_x7_xhci_control(arkm_x7_usb_host_t* h,arkm_x7_usb_device_t* d,uint8_t s
     setup->status=8U;
     setup->control=((uint32_t)d->ep0_cycle&1U)|(ARKM_X7_XHCI_TRB_SETUP<<10)|((trt&3U)<<16)|(1U<<6)|((len||1U)?(1U<<4):0U);
     if(data_t){
-        data_t->parameter_lo=(uint32_t)(uint64_t)data; data_t->parameter_hi=(uint32_t)((uint64_t)data>>32); data_t->status=len&0x1FFFFU;
+        data_t->parameter_lo=(uint32_t)(uint64_t)dma_buf; data_t->parameter_hi=(uint32_t)((uint64_t)dma_buf>>32); data_t->status=len&0x1FFFFU;
         data_t->control=((uint32_t)d->ep0_cycle&1U)|(ARKM_X7_XHCI_TRB_DATA<<10)|(1U<<4)|((rt&0x80U)?(1U<<16):0U);
     }
     uint32_t status_dir=0U;
@@ -450,7 +461,11 @@ int arkm_x7_xhci_control(arkm_x7_usb_host_t* h,arkm_x7_usb_device_t* d,uint8_t s
         uint32_t et=(e.control>>10)&0x3FU;
         if(et==ARKM_XHCI_TRB_TRANSFER_EVT&&((e.control>>24)&0xFFU)==slot) {
             h->last_transfer_cc=(uint8_t)((e.status>>24)&0xFFU);
-            return h->last_transfer_cc==ARKM_X7_XHCI_CC_SUCCESS;
+            if(h->last_transfer_cc==ARKM_X7_XHCI_CC_SUCCESS) {
+                if(len && (rt&0x80U)) memcpy(data, control_bounce, len);
+                return 1;
+            }
+            return 0;
         }
     }
     h->last_transfer_cc=0xFEU; /* No matching transfer event before timeout. */

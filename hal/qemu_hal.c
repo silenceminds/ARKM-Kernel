@@ -29,6 +29,8 @@ void qemu_serial_init(void) {
     qemu_hal_state.serial_ready = 1;
 }
 
+static spinlock_t qemu_serial_lock = 0;
+
 void qemu_serial_write_char(char c) {
     if (!qemu_hal_state.serial_ready) return;
     uint32_t guard = 100000;
@@ -38,7 +40,21 @@ void qemu_serial_write_char(char c) {
 
 void qemu_serial_write(const char* text) {
     if (!text) return;
+    /* Serialise whole strings across SMP CPUs; per-character locking let
+     * APs interleave output into unreadable lines. The acquire is bounded:
+     * if the lock is already held by the interrupted context on this CPU
+     * (e.g. a fault handler reporting through this path), fall back to
+     * unlocked output instead of deadlocking. */
+    uint64_t flags = 0U;
+    int locked = 0;
+    __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags));
+    for (uint32_t tries = 0U; tries < 1000000U; ++tries) {
+        if (!__sync_lock_test_and_set(&qemu_serial_lock, 1)) { locked = 1; break; }
+        __asm__ volatile("pause");
+    }
     while (*text) qemu_serial_write_char(*text++);
+    if (locked) __sync_lock_release(&qemu_serial_lock);
+    __asm__ volatile("pushq %0; popfq" : : "r"(flags) : "memory");
 }
 
 void qemu_hal_init(void) {

@@ -336,7 +336,7 @@ void mouse_process_packet(int dx, int dy, uint8_t buttons, int wheel) {
 }
 
 void mouse_handler() {
-    uint8_t first_mouse_packet_logged = 0U;
+    static uint8_t first_mouse_packet_logged = 0U;
     __sync_fetch_and_add(&arkm_irq_vector2c_count, 1U);
     uint8_t status = inb(0x64);
     if (!(status & 0x01U) || !(status & 0x20U)) {
@@ -369,7 +369,7 @@ void mouse_handler() {
 }
 
 void keyboard_handler() {
-    uint8_t first_keyboard_scancode_logged = 0U;
+    static uint8_t first_keyboard_scancode_logged = 0U;
     __sync_fetch_and_add(&arkm_irq_vector21_count, 1U);
     static int shift_pressed = 0;
     static int ctrl_pressed = 0;

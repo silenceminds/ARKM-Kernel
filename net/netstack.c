@@ -189,17 +189,19 @@ void tcp_send_control_locked(arkm_socket_t* sock, uint32_t seq_num, uint32_t ack
     tcp->checksum = 0;
     tcp->urgent_ptr = 0;
 
-    struct { uint32_t src_ip; uint32_t dest_ip; uint8_t zero; uint8_t protocol; uint16_t tcp_len; } __attribute__((packed)) pseudo;
+    struct { uint32_t src_ip; uint32_t dest_ip; uint8_t zero; uint8_t protocol; uint16_t tcp_len; } __attribute__((packed)) pseudo = {0};
     pseudo.src_ip = local_kernel_ip;
     pseudo.dest_ip = sock->remote_ip;
     pseudo.zero = 0;
     pseudo.protocol = 6;
     pseudo.tcp_len = htons(sizeof(tcp_hdr_t));
 
-    uint32_t sum = 0;
-    uint16_t *ptr = (uint16_t*)&pseudo;
-    for (size_t k = 0; k < sizeof(pseudo)/2; k++) sum += ptr[k];
-    ptr = (uint16_t*)tcp;
+    /* See the TCP send path in kernel/syscall.c: checksum a byte copy of
+     * the packed pseudo-header instead of aliasing it through uint16_t*. */
+    uint8_t pseudo_bytes[sizeof(pseudo)];
+    memcpy(pseudo_bytes, &pseudo, sizeof(pseudo));
+    uint32_t sum = (uint32_t)(~net_checksum(pseudo_bytes, (int)sizeof(pseudo_bytes)) & 0xFFFFU);
+    uint16_t *ptr = (uint16_t*)tcp;
     int count = sizeof(tcp_hdr_t);
     while (count > 1) { sum += *ptr++; count -= 2; }
     if (count) sum += *(uint8_t*)ptr;

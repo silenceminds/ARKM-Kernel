@@ -1377,7 +1377,11 @@ int arkm6_posix_shell_command(const char* command) {
         if (!arkm6_path_arg(command, arg, sizeof(arg)) || !arkm6_shell_resolve_path(arg, path, sizeof(path))) return 1;
         luna_stat_t st;
         if (luna_stat_path(path, &st) != 0 || st.kind != LUNA_INODE_DIR) { print_string(cursor_x, cursor_y, "cd: directory not found", 255, 0, 0); return 1; }
-        memcpy(arkm6_cwd, path, sizeof(arkm6_cwd)); arkm6_cwd[sizeof(arkm6_cwd)-1U] = '\0';
+        /* Copy only the terminated string: a full-buffer memcpy read past
+         * the NUL into uninitialised stack bytes in path[]. */
+        memset(arkm6_cwd, 0, sizeof(arkm6_cwd));
+        for (uint32_t pi = 0U; pi + 1U < sizeof(arkm6_cwd) && path[pi] != '\0'; ++pi)
+            arkm6_cwd[pi] = path[pi];
         arkm6_luna_shell_line("PWD: ", arkm6_cwd); return 1;
     }
     if (arkm6_prefix(command, "ECHO ")) { print_string(cursor_x, cursor_y, command + 5, 255, 255, 255); return 1; }

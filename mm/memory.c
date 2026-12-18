@@ -317,9 +317,14 @@ void pmm_free_contiguous_pages(void* base, uint32_t count) {
 }
 
 void kmalloc_init() {
-    void* initial_heap = pmm_alloc_page(); 
-    pmm_alloc_page(); 
+    void* initial_heap = pmm_alloc_page();
+    /* Reserve all four heap pages from the PMM. Reserving only three while
+     * advertising a four-page heap let the allocator hand the fourth page
+     * to another subsystem, corrupting the heap tail. */
     pmm_alloc_page();
+    pmm_alloc_page();
+    pmm_alloc_page();
+    if (!initial_heap) return;
     heap_head = (heap_block_t*)initial_heap;
     heap_head->size = (PAGE_SIZE * 4) - sizeof(heap_block_t);
     heap_head->is_free = 1; 
@@ -329,8 +334,9 @@ void kmalloc_init() {
 
 void* kmalloc(size_t size) {
     if (size == 0) return NULL;
+    /* Reject sizes that would overflow the rounding below before rounding. */
+    if (size > (size_t)-1 - sizeof(heap_block_t) - 8 - 7) return NULL;
     size = (size + 7) & ~7;
-    if (size > (size_t)-1 - sizeof(heap_block_t) - 8) return NULL; // Strict overflow check
     uint64_t flags;
     arkm_lock_irqsave(&heap_lock, &flags);
     heap_block_t* curr = heap_head;
@@ -373,6 +379,9 @@ void kfree(void* ptr) {
         if (curr->is_free && curr->next && curr->next->is_free) {
             curr->size += sizeof(heap_block_t) + curr->next->size;
             curr->next = curr->next->next;
+            /* Stay on curr: the merged-in block may leave it adjacent to
+             * another free block, which must be coalesced in the same pass. */
+            continue;
         }
         curr = curr->next;
     }

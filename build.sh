@@ -1606,7 +1606,10 @@ for off in range(0, max(0, len(data) - 16 + 1), 8):
 
     while pos < end:
         tag_type, tag_size = struct.unpack_from("<II", data, pos)
-        if tag_size < 8 or (tag_size % 8) != 0 or pos + tag_size > end:
+        # Multiboot2 tag sizes cover the tag header and payload only; the
+        # next tag is 8-byte aligned, so a size such as 12 or 20 (EFI entry /
+        # framebuffer request) is valid and must be padded up when advancing.
+        if tag_size < 8 or pos + tag_size > end:
             print(f"invalid Multiboot2 tag at file offset 0x{pos:x}")
             sys.exit(1)
 
@@ -1617,7 +1620,7 @@ for off in range(0, max(0, len(data) - 16 + 1), 8):
             found_end_tag = True
             break
 
-        pos += tag_size
+        pos = (pos + tag_size + 7) & ~7
 
     if not found_end_tag:
         print("Multiboot2 end tag missing")

@@ -29,12 +29,13 @@ typedef struct {
     int flags; 
 } sys_send_args_t;
 
-// POSIX Wrappers
-int socket(int domain, int type, int protocol) { return (int)arkm_syscall(11, 0); }
-int bind(int sockfd, uint16_t port)            { return (int)arkm_syscall(12, (uint64_t)port); }
-int listen(int sockfd, int backlog)            { return (int)arkm_syscall(13, (uint64_t)backlog); }
+// POSIX Wrappers. The kernel socket syscalls are single-parameter
+// (see kernel/syscall.c), so the unused POSIX arguments are discarded.
+int socket(int domain, int type, int protocol) { (void)domain; (void)type; (void)protocol; return (int)arkm_syscall(11, 0); }
+int bind(int sockfd, uint16_t port)            { (void)sockfd; return (int)arkm_syscall(12, (uint64_t)port); }
+int listen(int sockfd, int backlog)            { (void)sockfd; return (int)arkm_syscall(13, (uint64_t)backlog); }
 int accept(int sockfd)                         { return (int)arkm_syscall(16, (uint64_t)sockfd); }
-long recv(int sockfd, void *buf, size_t len, int flags) { return (long)arkm_syscall(17, (uint64_t)buf); }
+long recv(int sockfd, void *buf, size_t len, int flags) { (void)sockfd; (void)len; (void)flags; return (long)arkm_syscall(17, (uint64_t)buf); }
 long send(int sockfd, const void *buf, size_t len, int flags) {
     sys_send_args_t args = {sockfd, buf, len, flags};
     return (long)arkm_syscall(19, (uint64_t)&args);

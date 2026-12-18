@@ -304,7 +304,7 @@ int luna_build_contiguous_cluster_cache(uint32_t start_cluster,
         itoa_dec(cluster_count, count_text);
         qemu_serial_write(count_text);
     }
-    qemu_serial_write("\\n");
+    qemu_serial_write("\n");
     return 1;
 }
 
@@ -423,7 +423,13 @@ uint32_t luna_journal_v1_header_crc(const luna_journal_header_v1_t* source) {
 }
 
 int luna_journal_target_valid(uint32_t sector) {
-    return sector < luna_superblock.total_sectors &&
+    /* During format the in-RAM superblock still holds the invalid contents
+     * read from disk (total_sectors == 0), yet bitmap/inode sectors must be
+     * written through the journaled path.  Fall back to the located volume
+     * size until a valid superblock is published. */
+    uint32_t total = luna_superblock.total_sectors ? luna_superblock.total_sectors
+                                                   : luna_volume_sector_count;
+    return sector < total &&
            !(sector >= LUNA_JOURNAL_HEADER_SECTOR &&
              sector < LUNA_JOURNAL_HEADER_SECTOR + LUNA_JOURNAL_SECTORS);
 }
@@ -1174,21 +1180,41 @@ int luna_validate_metadata(void) {
 }
 
 int luna_format(void) {
-    if (!luna_volume_start_cluster || luna_volume_sector_count < LUNA_VOLUME_SECTORS) return 0;
+    if (!luna_volume_start_cluster || luna_volume_sector_count < LUNA_VOLUME_SECTORS) {
+        qemu_serial_write("[LUNA] format failed: volume not located or too small\n");
+        return 0;
+    }
+
+    /* Publish the geometry now: the journaled writes below validate target
+     * sectors against luna_superblock.total_sectors, which still holds the
+     * invalid on-disk contents (zero) until the superblock is built later
+     * in this function. */
+    luna_superblock.total_sectors = LUNA_VOLUME_SECTORS;
+    luna_superblock.journal_start = LUNA_JOURNAL_HEADER_SECTOR;
+    luna_superblock.journal_sectors = LUNA_JOURNAL_SECTORS;
 
     luna_journal_ready = 0U;
     luna_journal_sequence = 0U;
     luna_journal_header_t empty_journal;
     memset(&empty_journal, 0, sizeof(empty_journal));
     for (uint32_t s = 0U; s < LUNA_JOURNAL_SECTORS; ++s) {
-        if (!luna_write_sector_raw(LUNA_JOURNAL_HEADER_SECTOR + s, &empty_journal)) return 0;
+        if (!luna_write_sector_raw(LUNA_JOURNAL_HEADER_SECTOR + s, &empty_journal)) {
+            qemu_serial_write("[LUNA] format failed: journal sector write failed\n");
+            return 0;
+        }
     }
-    if (!luna_storage_flush()) return 0;
+    if (!luna_storage_flush()) {
+        qemu_serial_write("[LUNA] format failed: storage flush after journal clear failed\n");
+        return 0;
+    }
     __atomic_store_n(&luna_bitmap_cache_valid, 0U, __ATOMIC_RELEASE);
     memset(luna_bitmap_cache, 0, sizeof(luna_bitmap_cache));
     for (uint32_t s = 0U; s < LUNA_BITMAP_SECTORS; ++s) {
         if (!luna_write_sector(LUNA_BITMAP_SECTOR + s,
-                               luna_bitmap_cache + (size_t)s * 512U)) return 0;
+                               luna_bitmap_cache + (size_t)s * 512U)) {
+            qemu_serial_write("[LUNA] format failed: bitmap sector write failed\n");
+            return 0;
+        }
     }
     __atomic_store_n(&luna_bitmap_cache_valid, 1U, __ATOMIC_RELEASE);
     qemu_serial_write("[LUNA] bitmap initialized; sectors=");
@@ -1202,7 +1228,10 @@ int luna_format(void) {
     uint8_t zero[512];
     memset(zero, 0, sizeof(zero));
     for (uint32_t s = LUNA_INODE_SECTOR; s < LUNA_INODE_SECTOR + LUNA_INODE_SECTORS; s++)
-        if (!luna_write_sector(s, zero)) return 0;
+        if (!luna_write_sector(s, zero)) {
+            qemu_serial_write("[LUNA] format failed: inode sector write failed\n");
+            return 0;
+        }
 
     memset(&luna_superblock, 0, sizeof(luna_superblock));
     luna_superblock.magic = LUNA_MAGIC;
@@ -1228,15 +1257,27 @@ int luna_format(void) {
     luna_superblock.volume_id =
         ((uint64_t)timer_ticks << 32) ^ (uint64_t)luna_volume_start_cluster ^ 0x4C554E41ULL;
 
-    if (!luna_flush_super()) return 0;
+    if (!luna_flush_super()) {
+        qemu_serial_write("[LUNA] format failed: initial superblock write failed\n");
+        return 0;
+    }
     memset(luna_inodes, 0, sizeof(luna_inodes));
-    if (!luna_init_inode(LUNA_ROOT_INODE, LUNA_ROOT_INODE, "/", LUNA_INODE_DIR)) return 0;
+    if (!luna_init_inode(LUNA_ROOT_INODE, LUNA_ROOT_INODE, "/", LUNA_INODE_DIR)) {
+        qemu_serial_write("[LUNA] format failed: root inode init failed\n");
+        return 0;
+    }
 
     uint32_t dirs[4];
     const char* names[4] = {"system","server","apps","data"};
     for (int i = 0; i < 4; i++) {
-        if (!luna_find_free_inode(&dirs[i])) return 0;
-        if (!luna_init_inode(dirs[i], LUNA_ROOT_INODE, names[i], LUNA_INODE_DIR)) return 0;
+        if (!luna_find_free_inode(&dirs[i])) {
+            qemu_serial_write("[LUNA] format failed: no free inode for default directory\n");
+            return 0;
+        }
+        if (!luna_init_inode(dirs[i], LUNA_ROOT_INODE, names[i], LUNA_INODE_DIR)) {
+            qemu_serial_write("[LUNA] format failed: default directory init failed\n");
+            return 0;
+        }
     }
 
     luna_fs_dirty = 0;

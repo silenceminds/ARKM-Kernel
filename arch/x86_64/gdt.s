@@ -1,13 +1,23 @@
-/* gdt.s - Arkm Kernel Memory Segment Loader */
-.global gdt_flush
-.type gdt_flush, @function
+/* gdt.s - ARKM x86-64 GDT loader.
+ *
+ * This file previously contained 32-bit code (%esp addressing and a
+ * 16-bit-mode far jump) that does not assemble for the x86_64 target and
+ * was not part of the build.  It now implements the loader correctly for
+ * long mode: the descriptor pointer arrives in %rdi (System V AMD64),
+ * lgdt loads it, data segments are reloaded with selector 0x10, and CS is
+ * reloaded with selector 0x08 via a far return.
+ *
+ * Note: the live boot-time GDT is installed by boot.S; this helper is kept
+ * for loading a replacement GDT (e.g. per-CPU TSS descriptors) at runtime.
+ */
+    .text
+    .global gdt_flush
+    .type gdt_flush, @function
 
 gdt_flush:
-    /* Get the pointer to the GDT, passed as a parameter from C */
-    mov 4(%esp), %eax  
-    lgdt (%eax)        /* Tell the CPU to load our new memory map */
+    /* %rdi = pointer to the GDT descriptor {uint16 limit; uint64 base}. */
+    lgdt (%rdi)
 
-    /* Flush the old data segments and load our new Ring 0 Data Segment (0x10) */
     mov $0x10, %ax
     mov %ax, %ds
     mov %ax, %es
@@ -15,12 +25,12 @@ gdt_flush:
     mov %ax, %gs
     mov %ax, %ss
 
-    /* Flush the old code segment and load our new Ring 0 Code Segment (0x08) */
-    /* We do this by performing a "far jump" */
-    ljmp $0x08, $.flush_cs
+    /* Reload CS by pushing the new selector and target, then far-return. */
+    pushq $0x08
+    leaq .flush_cs(%rip), %rax
+    pushq %rax
+    lretq
 
 .flush_cs:
     ret
-
-
-
+    .size gdt_flush, .-gdt_flush

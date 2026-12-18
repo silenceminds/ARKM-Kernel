@@ -568,17 +568,21 @@ uint64_t sys_send(uint64_t param) {
 
     if (!aegis_copy_from_user(payload, (uint64_t)(uintptr_t)args->buf, body_len)) return (uint64_t)-1;
 
-    struct { uint32_t src_ip; uint32_t dest_ip; uint8_t zero; uint8_t protocol; uint16_t tcp_len; } __attribute__((packed)) pseudo;
+    struct { uint32_t src_ip; uint32_t dest_ip; uint8_t zero; uint8_t protocol; uint16_t tcp_len; } __attribute__((packed)) pseudo = {0};
     pseudo.src_ip = local_kernel_ip;
     pseudo.dest_ip = remote_ip;
     pseudo.zero = 0;
     pseudo.protocol = 6;
     pseudo.tcp_len = htons(sizeof(tcp_hdr_t) + body_len);
 
-    uint32_t sum = 0;
-    uint16_t *ptr = (uint16_t*)&pseudo;
-    for (size_t i = 0; i < sizeof(pseudo)/2; i++) sum += ptr[i];
-    ptr = (uint16_t*)tcp;
+    /* Checksum the pseudo-header through a byte copy: reading the packed
+     * struct through a uint16_t* alias is an unaligned/aliasing access.
+     * net_checksum returns the one's complement, so un-complement it to
+     * recover this block's folded word sum for the running total. */
+    uint8_t pseudo_bytes[sizeof(pseudo)];
+    memcpy(pseudo_bytes, &pseudo, sizeof(pseudo));
+    uint32_t sum = (uint32_t)(~net_checksum(pseudo_bytes, (int)sizeof(pseudo_bytes)) & 0xFFFFU);
+    uint16_t *ptr = (uint16_t*)tcp;
     int count = sizeof(tcp_hdr_t) + body_len;
     while (count > 1) { sum += *ptr++; count -= 2; }
     if (count) sum += *(uint8_t*)ptr;
