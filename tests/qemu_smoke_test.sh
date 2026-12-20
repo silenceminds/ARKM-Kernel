@@ -24,7 +24,7 @@ if [[ ! -f "$OVMF_VARS_TEMPLATE" ]]; then
 fi
 RAM_MB="${RAM_MB:-512}"
 SMP_CPUS="${SMP_CPUS:-4}"
-QEMU_TIMEOUT_SEC="${QEMU_TIMEOUT_SEC:-45}"
+QEMU_TIMEOUT_SEC="${QEMU_TIMEOUT_SEC:-60}"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 
@@ -65,7 +65,7 @@ fi
 
 printf 'Running headless QEMU smoke test (SMP=%s, RAM=%sM, timeout=%ss)...\n' "$SMP_CPUS" "$RAM_MB" "$QEMU_TIMEOUT_SEC"
 
-TARGET_MARKER="[SMP] runtime wake IPIs sent="
+TARGET_MARKER="[DOCKER] self-test"
 
 set +e
 "$QEMU_BIN" \
@@ -131,6 +131,14 @@ REQUIRED_MARKERS=(
     "[ARKM-QEMU] HAL online"
     "[ARKM xHCI] enumeration summary"
     "[SMP] runtime wake IPIs sent="
+    "[DOCKER] init"
+    "[DOCKER] loaded image arkm/docker-selftest:latest"
+    "[DOCKER] persisted image "
+    "[DOCKER] reloaded image arkm/docker-selftest:latest"
+    "[DOCKER] container self-test created"
+    "[DOCKER] container self-test started"
+    "[DOCKER] container self-test exited (code=0)"
+    "[DOCKER] self-test PASS"
 )
 
 MISSING=0

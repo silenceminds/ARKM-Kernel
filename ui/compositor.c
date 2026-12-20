@@ -2011,6 +2011,19 @@ void execute_command(char* cmd) {
         upper_cmd[5] = 'X';
     }
 
+    if (!strcmp(upper_cmd, "DOCKER") || arkm6_prefix(upper_cmd, "DOCKER ")) {
+        const char* dargs = cmd + start_idx + 6;
+        while (*dargs == ' ' || *dargs == '\t') dargs++;
+        (void)docker_shell_command(dargs);
+        for (int i = 0; i < 256; i++) cmd_buffer[i] = 0;
+        cmd_idx = 0;
+        shell_newline();
+        if (hardware_discovery_visible) draw_hardware_discovery_drawer();
+        print_prompt();
+        window_set_active(prev_win);
+        return;
+    }
+
     int intent;
     /* Keep the literal kernel command namespace out of the short intent
      * classifier: previous fall-through classified these commands as CLEAR. */

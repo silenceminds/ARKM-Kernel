@@ -212,24 +212,13 @@ int arkm_capture_ring3_fault(uint64_t vector,
     uint64_t saved_gpr_rsp = *(uint64_t*)(handler_rbp + 24U);
     if (!saved_gpr_rsp) return 0;
 
-    int has_error_code =
-        (vector == 8U)  ||
-        (vector == 10U) ||
-        (vector == 11U) ||
-        (vector == 12U) ||
-        (vector == 13U) ||
-        (vector == 14U) ||
-        (vector == 17U) ||
-        (vector == 21U) ||
-        (vector == 29U) ||
-        (vector == 30U);
+    /* ISR_ERR stubs have already dropped any CPU error code after reading
+     * it into RSI, so the hardware frame always begins at RIP. */
+    uint64_t* frame = (uint64_t*)(saved_gpr_rsp + 9U * sizeof(uint64_t));
 
-    uint64_t* frame = (uint64_t*)saved_gpr_rsp;
-    uint32_t base = has_error_code ? 1U : 0U;
-
-    out->rip = frame[base + 0U];
-    out->cs = frame[base + 1U];
-    out->rflags = frame[base + 2U];
+    out->rip = frame[0U];
+    out->cs = frame[1U];
+    out->rflags = frame[2U];
     out->user_rsp = 0;
     out->ss = 0;
     out->cr2 = 0;
@@ -238,8 +227,8 @@ int arkm_capture_ring3_fault(uint64_t vector,
     out->from_ring3 = (uint8_t)((out->cs & 0x3U) == 0x3U);
 
     if (out->from_ring3) {
-        out->user_rsp = frame[base + 3U];
-        out->ss = frame[base + 4U];
+        out->user_rsp = frame[3U];
+        out->ss = frame[4U];
     }
 
     __asm__ volatile("mov %%cr3, %0" : "=r"(out->cr3));

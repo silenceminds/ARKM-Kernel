@@ -233,6 +233,9 @@ void kernel_main() {
     /* Check coverage only after all device drivers (including xHCI/HDA) have
      * staged their DMA buffers and enabled their bus-master command bits. */
     arkm_iommu_report_busmaster_coverage();
+    /* ARKM native Docker-compatible engine: create /system/docker and
+     * repopulate image metadata from persisted LUNAFS bundles. */
+    docker_init();
     /* ARKM-X completion is initialized once by arkm6_init_all(). Avoid a
      * second boot-time probe pass; shell/tick entry points are idempotent. */
 
@@ -254,6 +257,10 @@ void kernel_main() {
     __asm__ volatile("mfence" ::: "memory");
     smp_wake_online_aps();
     arkm_tsc_calibrate_cross_core();
+
+    /* End-to-end Docker engine self-test: import/persist/reload a real
+     * docker-save bundle and run its Ring-3 ELF in an ARKM-X namespace. */
+    (void)docker_self_test();
 
     __asm__ volatile("sti" ::: "memory");
     while (1) {

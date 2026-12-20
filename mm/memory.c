@@ -530,9 +530,19 @@ uint64_t* app_vmm_create_address_space(void) {
 
     app_pdp0[0] = (uint64_t)app_pd0 | 0x07ULL;
     app_pdp0[1] = (uint64_t)app_pd1 | 0x07ULL;
+
+    /* Preserve the shared supervisor-only low MMIO identity windows above
+     * 2 GiB: 2-3 GiB (PDP[2]), 3-4 GiB (PDP[3], including the Local APIC at
+     * 0xFEE00000 and IOAPIC) and 4-5 GiB (PDP[4], PCI ECAM).  Kernel code
+     * running under a process CR3 (interrupt handlers, scheduler EOI, TLB
+     * shootdowns) still needs these mappings, while user mappings are capped
+     * at AEGIS_USER_TOP (2 GiB) and never modify these shared entries. */
+    for (uint32_t i = 2U; i <= 4U; ++i)
+        app_pdp0[i] = p3_table[i] & ~0x04ULL;
+
     app_pml4[0] = (uint64_t)app_pdp0 | 0x07ULL;
 
-    /* Higher-half and MMIO mappings remain shared, supervisor-owned roots. */
+    /* Higher-half mappings remain shared, supervisor-owned roots. */
     for (uint32_t i = 1U; i < 512U; ++i)
         app_pml4[i] = user_pml4[i];
 

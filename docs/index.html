@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="google-site-verification" content="yHK_uH03cm3e-KvWjH1_RnOE0ja_dVnCzoLcG-KJMMg" />
   <title>ARKM Kernel — 64-bit x86_64 UEFI Operating System Kernel</title>
-  <meta name="description" content="ARKM is a 64-bit x86_64 operating-system kernel for UEFI systems: verified SMP/AMP scheduling, a journaling LunaFS filesystem, IPv4/IPv6 networking, USB HID, graphics and a Ring-3 ELF runtime. Explore every component.">
+  <meta name="description" content="ARKM is a 64-bit x86_64 operating-system kernel for UEFI systems: verified SMP/AMP scheduling, a journaling LunaFS filesystem, a native Docker engine, IPv4/IPv6 networking, USB HID, graphics and a Ring-3 ELF runtime. Explore every component.">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="assets/img/arkm-bird-icon.png">
   <meta property="og:title" content="ARKM Kernel — 64-bit x86_64 UEFI Operating System Kernel">
-  <meta property="og:description" content="Technology needs a kernel it can verify end to end. ARKM proves it subsystem by subsystem: UEFI boot, SMP, LunaFS, IPv4/IPv6, USB HID and Ring-3 ELF programs.">
+  <meta property="og:description" content="Technology needs a kernel it can verify end to end. ARKM proves it subsystem by subsystem: UEFI boot, SMP, LunaFS, native Docker engine, IPv4/IPv6, USB HID and Ring-3 ELF programs.">
   <meta property="og:image" content="https://silenceminds.github.io/ARKM-Kernel/assets/img/arkm-logo.jpg">
   <meta property="og:type" content="website">
   <style>
@@ -273,7 +273,7 @@
 
 <div class="ticker" aria-hidden="true">
   <div class="ticker-track" id="ticker">
-    <span>UEFI-ONLY BOOT<span class="dot"> •</span></span><span>MULTIBOOT2<span class="dot"> •</span></span><span>SMP ×12 vCPUs<span class="dot"> •</span></span><span>AMP HYBRID SCHEDULER<span class="dot"> •</span></span><span>LUNAFS JOURNAL<span class="dot"> •</span></span><span>AEGIS SMAP/SMEP/NX<span class="dot"> •</span></span><span>IPv4 + IPv6 SLAAC<span class="dot"> •</span></span><span>RING-3 ELF<span class="dot"> •</span></span><span>NVMe + AHCI<span class="dot"> •</span></span><span>USB xHCI HID<span class="dot"> •</span></span>
+    <span>UEFI-ONLY BOOT<span class="dot"> •</span></span><span>MULTIBOOT2<span class="dot"> •</span></span><span>SMP ×12 vCPUs<span class="dot"> •</span></span><span>AMP HYBRID SCHEDULER<span class="dot"> •</span></span><span>LUNAFS JOURNAL<span class="dot"> •</span></span><span>AEGIS SMAP/SMEP/NX<span class="dot"> •</span></span><span>IPv4 + IPv6 SLAAC<span class="dot"> •</span></span><span>RING-3 ELF<span class="dot"> •</span></span><span>NVMe + AHCI<span class="dot"> •</span></span><span>USB xHCI HID<span class="dot"> •</span></span><span>NATIVE DOCKER ENGINE<span class="dot"> •</span></span>
   </div>
 </div>
 
@@ -312,7 +312,7 @@
         <div class="stats">
           <div class="stat"><b><span class="count" data-to="64">0</span>-bit</b><span>x86-64 long mode</span></div>
           <div class="stat"><b>×<span class="count" data-to="12">0</span></b><span>SMP vCPUs tested</span></div>
-          <div class="stat"><b><span class="count" data-to="24">0</span></b><span>core source files in the build</span></div>
+          <div class="stat"><b><span class="count" data-to="27">0</span></b><span>core source files in the build</span></div>
           <div class="stat"><b><span class="count" data-to="2">0</span></b><span>filesystems — FAT32 + LunaFS</span></div>
         </div>
       </div>
@@ -343,9 +343,10 @@
           <div class="spec"><b>Security</b><span>Aegis: SMEP/SMAP/NX hardening, per-process capabilities, and validation of every Ring-3 pointer before any kernel copy (<code>security/aegis.c</code>).</span></div>
           <div class="spec"><b>Storage &amp; filesystems</b><span>AHCI SATA + NVMe block drivers behind a FAT32 VFS, plus LunaFS — ARKM’s journaling filesystem in <code>LUNA.VOL</code> with CRC32 superblock and redo-journal replay (<code>fs/luna.c</code>).</span></div>
           <div class="spec"><b>Network &amp; devices</b><span>e1000 Ethernet with ARP/IPv4/ICMP/UDP/TCP/DHCP and IPv6 SLAAC/DAD; PCIe ECAM + IOMMU; xHCI USB HID with PS/2 fallback; GOP framebuffer compositor (<code>net/netstack.c</code>, <code>drivers/</code>).</span></div>
-          <div class="spec"><b>User space</b><span>Ring-3 ELF64 loader behind the <code>int 0x80</code> syscall gate (96 slots, interface to 71): APP.ELF test suite, DAEMON.ELF IPC supervisor, WEB.ELF HTTP server (<code>kernel/syscall.c</code>).</span></div>
+          <div class="spec"><b>User space</b><span>Ring-3 ELF64 loader behind the <code>int 0x80</code> syscall gate (96 slots, interface to 71): APP.ELF test suite, DAEMON.ELF IPC supervisor, WEB.ELF HTTP server, DOCKER.ELF container workload (<code>kernel/syscall.c</code>).</span></div>
+          <div class="spec"><b>Docker engine</b><span>Native in-kernel Docker-compatible engine: <code>docker save</code> import, Dockerfile builds, layered tars with whiteouts, SHA-256-addressed LunaFS bundles and Ring-3 containers with ARKM-X namespaces and page limits (<code>docker/</code>).</span></div>
           <div class="spec"><b>Memory safety</b><span>Canary-protected kmalloc heap (<code>0xDEADBEEFCAFEBEEF</code>), demand paging, copy-on-write and swap handling for user pages (<code>mm/memory.c</code>).</span></div>
-          <div class="spec"><b>Verification</b><span><code>clang -Wall -Wextra -Werror</code> build gates, ELF/symbol and UEFI ISO validation, and a headless QEMU smoke test requiring 12 real boot markers (<code>build.sh</code>, <code>tests/qemu_smoke_test.sh</code>).</span></div>
+          <div class="spec"><b>Verification</b><span><code>clang -Wall -Wextra -Werror</code> build gates, ELF/symbol and UEFI ISO validation, and a headless QEMU smoke test requiring 20 real boot markers including the Docker self-test (<code>build.sh</code>, <code>tests/qemu_smoke_test.sh</code>).</span></div>
         </div>
         <div class="quote">Every row maps to a source file and a line in a verified boot log. Open the repository, run the smoke test, check us.</div>
       </div>
@@ -361,8 +362,9 @@
             <li><b>Network:</b> e1000 Ethernet, IPv4/IPv6, TCP/UDP, DHCP, SLAAC</li>
             <li><b>Devices &amp; UI:</b> PCIe ECAM, xHCI HID, PS/2 input, GOP compositor</li>
             <li><b>User space:</b> Ring-3 ELF programs via the <code>int 0x80</code> gate</li>
+            <li><b>Docker:</b> image load/build, layered rootfs with whiteouts, ARKM-X namespaces, Ring-3 containers</li>
           </ul>
-          <p style="margin-top:1rem">24 core files, about 22,500 lines — explore each layer in the Component Explorer below.</p>
+          <p style="margin-top:1rem">27 core files, about 29,700 lines — explore each layer in the Component Explorer below.</p>
         </div>
         <div class="info reveal">
           <h3>Who needs ARKM</h3>
@@ -390,7 +392,7 @@
         <div class="step reveal"><b>4 · <code>kernel_main</code> bring-up</b><p>Serial console, IDT gates, FPU, physical memory manager, TSS, virtual memory sandbox, Aegis CPU hardening (SMEP/SMAP/NX) and the kmalloc heap come online in a strict, logged sequence.</p></div>
         <div class="step reveal"><b>5 · Devices &amp; filesystems</b><p>PCIe ECAM discovery, AHCI/NVMe storage, FAT32 validation, then LunaFS: ARKM locates or creates the <code>LUNA.VOL</code> volume, formats it on first boot, and mounts it with its redo journal active.</p></div>
         <div class="step reveal"><b>6 · SMP wake-up (INIT/SIPI)</b><p>ACPI MADT discovery finds every core; ARKM copies the AP trampoline, sends INIT then SIPI ×2, and each application processor enters <code>ap_main</code>, enables its LAPIC and waits for runtime work.</p></div>
-        <div class="step reveal"><b>7 · Scheduler, UI &amp; Ring 3</b><p>The AMP hybrid scheduler takes over, the framebuffer compositor draws the console + dashboard, and Ring-3 ELF programs (<code>APP.ELF</code>, <code>DAEMON.ELF</code>, <code>WEB.ELF</code>) can be launched through ARKM’s syscall gate.</p></div>
+        <div class="step reveal"><b>7 · Scheduler, UI &amp; Ring 3</b><p>The AMP hybrid scheduler takes over, the framebuffer compositor draws the console + dashboard, and Ring-3 ELF programs (<code>APP.ELF</code>, <code>DAEMON.ELF</code>, <code>WEB.ELF</code>) can be launched through ARKM’s syscall gate. The native Docker engine then runs its boot self-test: import a layered image, persist and reload the LunaFS bundle, and run container <code>self-test</code> as a Ring-3 ELF process to exit code 0.</p></div>
       </div>
 
       <div class="flow reveal" style="margin-top:1rem" aria-label="Boot flow diagram">
@@ -408,7 +410,7 @@
     <div class="wrap">
       <p class="kicker reveal">Inside the Kernel</p>
       <h2 class="title reveal">Every subsystem, <span style="color:var(--teal)">built for ARKM</span></h2>
-      <p class="sub reveal">Nine neighbourhoods of the kernel, each one written for ARKM — hover a card and dive in. Source lives in <code>arch/</code>, <code>kernel/</code>, <code>mm/</code>, <code>sched/</code>, <code>security/</code>, <code>drivers/</code>, <code>fs/</code>, <code>net/</code> and <code>ui/</code>.</p>
+      <p class="sub reveal">Ten neighbourhoods of the kernel, each one written for ARKM — hover a card and dive in. Source lives in <code>arch/</code>, <code>kernel/</code>, <code>mm/</code>, <code>sched/</code>, <code>security/</code>, <code>drivers/</code>, <code>fs/</code>, <code>net/</code>, <code>ui/</code> and <code>docker/</code>.</p>
 
       <div class="grid">
         <article class="card c-blue reveal"><div class="icon">CPU</div><h3>Boot &amp; CPU Core</h3><p>Multiboot2 header, long-mode transition, GDT/IDT/Syscall stubs, LAPIC + IOAPIC routing, TSC calibration and the AP trampoline for SMP bring-up.</p><div class="pills"><span class="pill">boot.S</span><span class="pill">idt.s</span><span class="pill">cpu.c</span></div></article>
@@ -420,6 +422,7 @@
         <article class="card c-indigo reveal"><div class="icon">NET</div><h3>Network Stack</h3><p>Intel e1000 driver with Ethernet, ARP, IPv4, ICMP, UDP, TCP, DHCP — and IPv6 with SLAAC/DAD — plus BSD-style socket syscalls for Ring 3.</p><div class="pills"><span class="pill">net/netstack.c</span><span class="pill">drivers/net/e1000.c</span></div></article>
         <article class="card c-pink reveal"><div class="icon">GPU</div><h3>Graphics &amp; UI</h3><p>GOP/VBE framebuffer drivers with a 2&nbsp;MiB GPU mapping, and a split-screen compositor: live console, window manager and system dashboard at 1280×720.</p><div class="pills"><span class="pill">drivers/video/</span><span class="pill">ui/compositor.c</span></div></article>
         <article class="card c-cyan reveal"><div class="icon">USB</div><h3>USB, Input &amp; Audio</h3><p>xHCI controller with USB keyboard/mouse enumeration, i8042 PS/2 fallback input, and an Intel HDA audio driver.</p><div class="pills"><span class="pill">drivers/usb/xhci.c</span><span class="pill">drivers/audio/hda.c</span></div></article>
+        <article class="card c-teal reveal"><div class="icon">DKR</div><h3>Docker Engine</h3><p>Native Docker-compatible engine inside the kernel: imports <code>docker save</code> archives, builds from Dockerfiles, merges layers with whiteouts, persists SHA-256 bundles on LunaFS and runs containers as Ring-3 ELF processes.</p><div class="pills"><span class="pill">docker/docker.c</span><span class="pill">docker_image.c</span><span class="pill">docker_core.c</span></div></article>
       </div>
 
       <!-- Component Explorer: real implementation detail, click to inspect -->
@@ -513,6 +516,7 @@ UPDATE_RUNTIME_DISK=1 ./build.sh
               <li><code>[VFS] FAT32 boot sector validated</code></li>
               <li><code>[LUNA] filesystem mounted ONLINE</code></li>
               <li><code>[SMP] final online/discovered=N/N</code></li>
+              <li><code>[DOCKER] self-test PASS</code></li>
             </ul>
           </div>
         </div>
@@ -544,8 +548,9 @@ UPDATE_RUNTIME_DISK=1 ./build.sh
       <details class="reveal"><summary>Is ARKM based on Linux?</summary><p>No. ARKM is an independent kernel implemented in C and x86-64 Assembly with its own boot-protocol handling, paging, scheduler, filesystems (FAT32 + LunaFS), network stack and syscall ABI (<code>int 0x80</code>, two-parameter). It targets the same x86_64 hardware, but every subsystem is ARKM’s own implementation — verified by the build gates and boot markers listed on this page.</p></details>
       <details class="reveal"><summary>How does ARKM boot?</summary><p>UEFI firmware loads the patched GRUB 2.14 EFI application from the ISO’s EFI-only El Torito entry. GRUB loads the Multiboot2 ELF, ARKM’s <code>efi64_start</code> processes the framebuffer/ACPI tags, exits UEFI boot services, builds its page tables, enters long mode and continues in <code>kernel_main</code>. There is deliberately no BIOS/SeaBIOS path.</p></details>
       <details class="reveal"><summary>What is LunaFS?</summary><p>ARKM’s own journaling filesystem, stored in a <code>LUNA.VOL</code> file on the FAT32 disk. It has a checksummed superblock, fixed inodes, an allocation bitmap and a persistent redo journal (11 sectors) that replays interrupted transactions at mount — crash-safe metadata with “filesystem mounted ONLINE” at every successful boot.</p></details>
-      <details class="reveal"><summary>Can I run my own programs?</summary><p>Yes — build an x86_64 ELF64 program like the samples in <code>userspace/</code> (APP, DAEMON, WEB), place it on the FAT32 disk image, and launch it from the ARKM console. It runs in Ring 3 and talks to the kernel through the <code>int 0x80</code> gate; Aegis validates every user pointer first.</p></details>
-      <details class="reveal"><summary>How is ARKM tested?</summary><p>Every build compiles with <code>-Wall -Wextra -Werror</code>, passes source/symbol gates, and validates the UEFI PE loader, El Torito catalog and Multiboot2 header. The headless QEMU smoke test (<code>tests/qemu_smoke_test.sh</code>) boots the ISO under OVMF/Q35 and requires the full milestone log — GRUB → kernel_main → SMP all-online — before declaring PASS.</p></details>
+      <details class="reveal"><summary>Can I run my own programs?</summary><p>Yes — build an x86_64 ELF64 program like the samples in <code>userspace/</code> (APP, DAEMON, WEB, DOCKER app), place it on the FAT32 disk image, and launch it from the ARKM console. It runs in Ring 3 and talks to the kernel through the <code>int 0x80</code> gate; Aegis validates every user pointer first.</p></details>
+      <details class="reveal"><summary>Does ARKM have Docker support?</summary><p>Yes — a native Docker-compatible engine implemented inside the kernel in <code>docker/</code> and driven from the ARKM console with the <code>DOCKER</code> command. It imports <code>docker save</code> tar streams (manifest, config JSON, layered tars with whiteouts), builds images from a Dockerfile subset (<code>FROM</code>, <code>COPY</code>, <code>ADD</code>, <code>RUN</code>, <code>ENV</code>, <code>LABEL</code>, <code>WORKDIR</code>, <code>EXPOSE</code>, <code>CMD</code>, <code>ENTRYPOINT</code>), persists each image as a SHA-256-addressed LunaFS bundle under <code>/system/docker/</code>, and runs containers as Ring-3 ELF processes with their own ARKM-X namespace, RAM rootfs and page limit. The boot self-test exercises import, persist, reload, whiteout merge, container start and Ring-3 exit, and the QEMU smoke test requires its markers.</p></details>
+      <details class="reveal"><summary>How is ARKM tested?</summary><p>Every build compiles with <code>-Wall -Wextra -Werror</code>, passes source/symbol gates, and validates the UEFI PE loader, El Torito catalog and Multiboot2 header. The headless QEMU smoke test (<code>tests/qemu_smoke_test.sh</code>) boots the ISO under OVMF/Q35 and requires the full milestone log — GRUB → kernel_main → SMP all-online → Docker self-test PASS — before declaring PASS.</p></details>
     </div>
   </section>
 
@@ -631,7 +636,10 @@ UPDATE_RUNTIME_DISK=1 ./build.sh
     '[SMP] AP entered ap_main <span class="t-amber">×3</span>',
     '[SMP] <span class="t-ok">final online/discovered=4/4</span>',
     '[ARKM xHCI] enumeration summary · hid_devices=2',
-    '[SMP] runtime wake IPIs sent=3'
+    '[SMP] runtime wake IPIs sent=3',
+    '[DOCKER] <span class="t-ok">loaded image arkm/docker-selftest:latest (f786cc4a435f)</span>',
+    '[DOCKER] <span class="t-ok">container self-test exited (code=0)</span>',
+    '[DOCKER] <span class="t-blue">self-test PASS</span>'
   ];
   var termBody = document.getElementById("termBody");
   function playTerm(){
@@ -802,18 +810,29 @@ UPDATE_RUNTIME_DISK=1 ./build.sh
         "Every numbered handler is pre-validated by <code>aegis_validate_extended</code> for pointer range, direction and capability before touching user memory.",
         "ELF loader maps PT_LOAD segments into a fresh user PML4 and jumps to Ring 3; fd table (16 entries), pipe ring buffers, futex buckets and the brk heap back APP/DAEMON/WEB."
       ],
-      files:["kernel/syscall.c","arch/x86_64/idt.s (syscall_stub)","userspace/app.c · daemon.c · webserver.c"],
+      files:["kernel/syscall.c","arch/x86_64/idt.s (syscall_stub)","userspace/app.c · daemon.c · webserver.c · dockerapp.c"],
       evidence:"Required ELF symbols gate: kernel_main, timer_handler, scheduler_tick, luna_* …" },
+    { name:"Docker Engine — Native In-Kernel Containers", color:"#0ea5e9",
+      summary:"A Docker-compatible engine built into ARKM: image archives, Dockerfile builds, layered rootfs, LunaFS bundles and real Ring-3 containers.",
+      points:[
+        "Import parses a <code>docker save</code> tar stream: <code>manifest.json</code>, config JSON (Env/Cmd/Entrypoint/ExposedPorts/Labels/WorkingDir) and each layer tar in order, applying whiteouts (<code>.wh.</code>) and opaque directories onto a RAM rootfs.",
+        "Image identity is SHA-256 of the archive (ARKM's own SHA-256 in <code>docker_core.c</code>); each image persists to LunaFS as <code>/system/docker/&lt;id&gt;.dkr</code> with an <code>ARKMDKR1</code> bundle header and reloads at boot via <code>docker_init()</code>.",
+        "Dockerfile subset build: <code>FROM</code>, <code>COPY</code>, <code>ADD</code>, <code>RUN</code> (mkdir/write/append/remove/copy), <code>ENV</code>, <code>LABEL</code>, <code>WORKDIR</code>, <code>EXPOSE</code>, <code>CMD</code>, <code>ENTRYPOINT</code>; <code>commit</code> snapshots a container rootfs into a new image; <code>tag</code>, <code>rmi</code> and <code>load</code> manage the store.",
+        "Containers are real Ring-3 processes: ARKM-X namespace binding (<code>arkm_x7_ns_bind_cr3</code>), a page limit, ELF loaded from the container rootfs into a fresh user PML4 and launched on the Ring-3 AP pool via microkernel service registration; <code>stop</code>/<code>kill</code> send the process stop IPI.",
+        "Console CLI <code>DOCKER</code>: help, version, info, images, ps [-a], load, build, create, start, stop, kill, run, rm, exec (ls/cat/env/pwd/cmd/write/rm/mkdir), commit, tag, rmi, inspect, logs."
+      ],
+      files:["include/arkm/docker.h","docker/docker_core.c","docker/docker_image.c","docker/docker.c","userspace/dockerapp.c"],
+      evidence:"[DOCKER] self-test PASS · loaded/persisted/reloaded image · container self-test exited (code=0)" },
     { name:"Build & Verification System", color:"#334155",
       summary:"A production-style build: strict warnings, architecture gates, ISO validation and a boot smoke test that must pass.",
       points:[
-        "24 core files (≈22,500 lines) compiled with <code>clang -target x86_64-unknown-elf -Wall -Wextra -Werror</code> and linked with ld.lld; Ring-3 apps built to the same strictness.",
+        "27 core files (≈29,700 lines) compiled with <code>clang -target x86_64-unknown-elf -Wall -Wextra -Werror</code> and linked with ld.lld; Ring-3 apps (including DOCKER.ELF) built to the same strictness.",
         "Gates before packaging: AMP/LUNA/Aegis source anchors, interrupt-stub ownership (boot.o must define none, idt.o all seven), ELF64 + required-symbol certification.",
         "UEFI-only ISO: PE32+ loader validation, El Torito EFI-entry-only catalog check (BIOS entry rejected), Multiboot2 structural validation; previous ISO preserved until the new one passes.",
-        "Deterministic FAT32 runtime disk (mtools) with APP/DAEMON/WEB + STATE.BIN; headless QEMU smoke test requires 12 serial markers including SMP N/N online."
+        "Deterministic FAT32 runtime disk (mtools) with APP/DAEMON/WEB/DOCKER + STATE.BIN; headless QEMU smoke test requires 20 serial markers including SMP N/N online and Docker self-test PASS."
       ],
       files:["build.sh","tests/qemu_smoke_test.sh",".github/workflows/ci.yml"],
-      evidence:"ARKM BUILD RESULT: UEFI BUILD/IMAGE PASS · smoke test PASS (12/12 markers)" }
+      evidence:"ARKM BUILD RESULT: UEFI BUILD/IMAGE PASS · smoke test PASS (20/20 markers)" }
   ];
 
   var compList = document.getElementById("compList");

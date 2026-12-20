@@ -2,8 +2,8 @@
  * ARKM interrupt/exception entry bridges.
  *
  * IRQ stubs preserve the full GPR set and align the stack before calling C.
- * Exception stubs preserve CPU-pushed error codes instead of popping them,
- * so a recoverable #PF can safely return through IRETQ.
+ * Exception stubs move any CPU-pushed error code into RSI and normalize it
+ * out of the hardware frame so a recoverable #PF can safely return via IRETQ.
  */
 .code64
 .section .text
@@ -154,8 +154,8 @@ syscall_stub:
 
 /* -------------------------------------------------------------------------
  * CPU exceptions 0..31.
- * For vectors that architecturally push an error code, read it without
- * removing it from the CPU frame.  IRETQ therefore sees the original frame.
+ * For vectors that architecturally push an error code, read it into RSI and
+ * drop it from the stack so the saved hardware frame always starts at RIP.
  * ------------------------------------------------------------------------- */
 
 .macro ISR_NOERR n
@@ -172,6 +172,7 @@ isr\n\()_stub:
 .type isr\n\()_stub,@function
 isr\n\()_stub:
     movq (%rsp), %rsi
+    addq $8, %rsp
     movq $\n, %rdi
     jmp common_exception
 .endm

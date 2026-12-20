@@ -182,6 +182,9 @@ KERNEL_SOURCE_FILES=(
     hal/qemu_hal.c
     virt/svm.c
     tests/selftest.c
+    docker/docker_core.c
+    docker/docker_image.c
+    docker/docker.c
 )
 KERNEL_GATE_FILES=(
     include/arkm/*.h
@@ -281,6 +284,9 @@ DAEMON_ELF="daemon.elf"
 WEB_SRC="userspace/webserver.c"
 WEB_OBJ="webserver.o"
 WEB_ELF="web.elf"
+DOCKER_SRC="userspace/dockerapp.c"
+DOCKER_OBJ="dockerapp.o"
+DOCKER_ELF="dockerapp.elf"
 
 COMMON_APP_FLAGS=(
     -target x86_64-unknown-elf
@@ -932,6 +938,7 @@ done
 require_file "$APP_SRC"
 require_file "$DAEMON_SRC"
 require_file "$WEB_SRC"
+require_file "$DOCKER_SRC"
 require_file arch/x86_64/boot.S
 require_file arch/x86_64/idt.s
 require_file arch/x86_64/linker.ld
@@ -959,6 +966,8 @@ rm -f \
     "$DAEMON_ELF" \
     "$WEB_OBJ" \
     "$WEB_ELF" \
+    "$DOCKER_OBJ" \
+    "$DOCKER_ELF" \
     arkm_state.bin \
     arkm_traffic.pcap \
     "$QEMU_LOG" \
@@ -1013,6 +1022,10 @@ clang "${COMMON_APP_FLAGS[@]}" "${APP_STRICT_FLAGS[@]}" \
     -c "$WEB_SRC" -o "$WEB_OBJ"
 ld.lld -m elf_x86_64 "$WEB_OBJ" -o "$WEB_ELF" -T userspace/app_linker.ld
 
+clang "${COMMON_APP_FLAGS[@]}" "${APP_STRICT_FLAGS[@]}" \
+    -c "$DOCKER_SRC" -o "$DOCKER_OBJ"
+ld.lld -m elf_x86_64 "$DOCKER_OBJ" -o "$DOCKER_ELF" -T userspace/app_linker.ld
+
 # ----------------------------------------------------------------------------
 # 4. Runtime disk handling (safe by default)
 # ----------------------------------------------------------------------------
@@ -1027,6 +1040,7 @@ if [[ "$UPDATE_RUNTIME_DISK" == "1" ]]; then
     mcopy -i "$HDD_IMAGE" "$APP_ELF" ::/APP.ELF
     mcopy -i "$HDD_IMAGE" "$DAEMON_ELF" ::/DAEMON.ELF
     mcopy -i "$HDD_IMAGE" "$WEB_ELF" ::/WEB.ELF
+    mcopy -i "$HDD_IMAGE" "$DOCKER_ELF" ::/DOCKER.ELF
     dd if=/dev/zero of=arkm_state.bin bs=512 count=1 status=none
     mcopy -i "$HDD_IMAGE" arkm_state.bin ::/STATE.BIN
     rm -f arkm_state.bin

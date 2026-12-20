@@ -12,6 +12,7 @@
 #include "arkm/ui.h"
 #include "arkm/syscall.h"
 #include "arkm/hal.h"
+#include "arkm/docker.h"
 
 extern uint32_t local_kernel_ip;
 extern volatile uint8_t ping_reply_received;

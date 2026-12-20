@@ -69,6 +69,11 @@ arkm-kernel/
 │   ├── web.c                     # Single-connection Ring 3 HTTP server
 │   ├── lib.c                     # Minimal user-space libc stubs
 │   ├── app.ld / app_linker.ld    # Ring 3 ELF linker scripts
+│   └── dockerapp.c               # Ring 3 container workload (DOCKER.ELF)
+├── docker/                       # Native in-kernel Docker engine
+│   ├── docker_core.c             # PMM buffers, SHA-256, tar codec, RAM rootfs, LunaFS bundles
+│   ├── docker_image.c            # docker save load/import, Dockerfile build, layers, commit, rmi
+│   └── docker.c                  # container lifecycle, ELF launch, ARKM-X namespaces, CLI & self-test
 ├── firmware/ovmf/                # OVMF_CODE.fd and OVMF_VARS_TEMPLATE.fd
 ├── iso/                          # UEFI ISO staging (GRUB 2.14 BOOTX64.EFI + grub.cfg)
 ├── tests/
@@ -84,9 +89,28 @@ arkm-kernel/
 - **Boot (`arch/x86_64/boot.S`, `idt.s`, `gdt.s`)**: Multiboot2 magic number (`0xE85250D6`), `efi64_start`, CPUID, 4-level page table (including high mappings for LAPIC `0xfee00000`, graphics and PCI ECAM), long mode, and AP jump code. Interrupt and exception stubs are in `idt.s`.
 - **Memory and security (`mm/memory.c`, `security/aegis.c`)**: Physical memory management, 4-level virtual memory, kernel heap (with canary protection), TSS and SMAP/SMEP/NX, and Ring 3 syscall pointer checking.
 - **SMP and scheduler (`arch/x86_64/cpu.c`, `sched/scheduler.c`)**: Core detection using ACPI, and INIT/SIPI-based AP initialisation (locally tested for up to 12 vCPUs and 4 in GitHub Actions TCG CI). Runs in `AMP_MODE_HYBRID` scheduler mode.
-- **Storage and filesystems (`drivers/storage/block.c`, `fs/vfs.c`, `fs/luna.c`)**: AHCI/SATA and PCIe NVMe block devices; FAT32 VFS for loading Ring 3 ELFs (`APP.ELF`, `DAEMON.ELF`, `WEB.ELF`) and LunaFS (`LUNA.VOL`).
+- **Storage and filesystems (`drivers/storage/block.c`, `fs/vfs.c`, `fs/luna.c`)**: AHCI/SATA and PCIe NVMe block devices; FAT32 VFS for loading Ring 3 ELFs (`APP.ELF`, `DAEMON.ELF`, `WEB.ELF`, `DOCKER.ELF`) and LunaFS (`LUNA.VOL`).
 - **Devices and network (`drivers/`, `net/netstack.c`)**: PCIe ECAM, IOMMU, USB xHCI HID (`usb-kbd`, `usb-mouse`) using `i8042` for alternate input, Intel `e1000` network interface card, IPv4/IPv6 (SLAAC and DAD), TCP and BSD socket system calls.
 - **Graphics (`drivers/video/framebuffer.c`, `ui/compositor.c`)**: `1280x720` GOP graphics device, along with console and dashboard.
+- **Docker engine (`docker/`, `userspace/dockerapp.c`)**: Native in-kernel Docker-compatible engine. Imports `docker save` tar archives (manifest + config JSON + layered tars, whiteouts, directories, symlinks), builds images from a Dockerfile subset (`FROM`, `COPY`, `ADD`, `RUN` mkdir/write/append/remove/copy, `ENV`, `LABEL`, `WORKDIR`, `EXPOSE`, `CMD`, `ENTRYPOINT`), persists each image as a SHA-256-addressed LunaFS bundle (`/system/docker/<id>.dkr`), and reloads bundles at boot. Containers get a RAM rootfs, an ARKM-X namespace, a per-container page limit, and a real Ring 3 process launched from the container rootfs through the `int 0x80` gate on the Ring 3 AP pool; lifecycle covers create/start/stop/kill/rm/exec/commit/tag/rmi/inspect/logs/ps/images/info.
+
+### Docker engine
+
+The Docker engine is built into the kernel and driven from the ARKM console with the `DOCKER` command (serial log tag `[DOCKER]`). It uses no Linux kernel, libc or foreign runtime: images, layers and containers are handled by ARKM's own code on top of the PMM, LunaFS and the Ring 3 ELF runtime.
+
+```text
+DOCKER help | version | info | images | ps [-a]
+DOCKER load <file>
+DOCKER build [-t tag] [-f Dockerfile] [context]
+DOCKER create [--name N] <image> [cmd]
+DOCKER start|stop|kill <container>
+DOCKER run [--name N] <image> [cmd]
+DOCKER rm [-f] <container> | inspect <obj> | logs <container>
+DOCKER exec <container> <ls|cat|env|pwd|cmd|write|rm|mkdir> ...
+DOCKER commit <container> <tag> | tag <image> <tag> | rmi <image>
+```
+
+At boot `docker_init()` scans `/system/docker` on LunaFS and restores persisted images. The boot self-test then round-trips the full pipeline before `sti`: builds a two-layer archive containing `DOCKER.ELF`, writes a Docker config JSON and `manifest.json`, imports the `docker save` stream, persists and reloads the LunaFS bundle, verifies whiteout removal and merged rootfs contents, re-checks the parsed config, creates container `self-test`, launches it in Ring 3, and waits for its `SYS_EXIT(0)` exit code.
 
 ---
 
@@ -104,7 +128,7 @@ On MSYS2 (UCRT64), Linux or WSL, install:
 ```bash
 UPDATE_RUNTIME_DISK=1 ./build.sh
 ```
-`build.sh` assembles the Ring 3 ELF files. It then compiles each kernel component (enforcing `-Wall -Wextra -Werror`), confirms that mandatory symbols exist and that interrupt stubs are owned by the correct components. Where `UPDATE_RUNTIME_DISK=1` is defined, it then builds/updates `hdd.img` and `swap.img`. Finally, it generates `arkm-uefi-only-test.iso` which contains an EFI-only El Torito table of contents.
+`build.sh` assembles the Ring 3 ELF files (including `DOCKER.ELF`). It then compiles each kernel component (enforcing `-Wall -Wextra -Werror`), confirms that mandatory symbols exist and that interrupt stubs are owned by the correct components. Where `UPDATE_RUNTIME_DISK=1` is defined, it then builds/updates `hdd.img` and `swap.img`. Finally, it generates `arkm-uefi-only-test.iso` which contains an EFI-only El Torito table of contents.
 
 By default, `build.sh` uses the built-in `iso/EFI/BOOT/BOOTX64.EFI` UEFI loader.
 Typical parameters include:
@@ -139,6 +163,8 @@ Unattended boot of `arkm-uefi-only-test.iso`. Monitors serial output for:
 - `[UEFI] ExitBootServices PASS`
 - `[BOOT-TRACE] kernel_main entered`
 - `[SMP] final online/discovered=<N>/<N>`
+- `[DOCKER] init` and the `[DOCKER]` image import/persist/reload, container create/start/exit markers
+- `[DOCKER] self-test PASS` (import → persist → reload → rootfs/whiteout check → Ring 3 container exit 0)
 
 ### Manual test (`./run-arkm-uefi-only-qemu.sh`)
 1. Display and monitoring: The QEMU window shows the `1280x720` console and dashboard. A terminal session provides access to the QEMU HMP (hypervisor monitor) for viewing information such as CPU, register and PCI details. Type `quit` to exit.
