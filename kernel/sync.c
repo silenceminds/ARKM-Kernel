@@ -57,7 +57,8 @@ uint64_t arkm6_feature_mask =
     ARKM6_FEATURE_POWER_ABI | ARKM6_FEATURE_VM_ABI |
     ARKM6_FEATURE_PROC_AFFINITY | ARKM6_FEATURE_EVENT_READ |
     ARKM6_FEATURE_AUDIT_READ | ARKM6_FEATURE_POSIX_CWD |
-    ARKM6_FEATURE_SHELL_UTILS | ARKM6_FEATURE_DRIVER_GATE;
+    ARKM6_FEATURE_SHELL_UTILS | ARKM6_FEATURE_DRIVER_GATE |
+    ARKM6_FEATURE_AUDIO_AC97;
 
 advanced_futex_bucket_t advanced_futex_table[ADV_FUTEX_BUCKETS];
 
@@ -664,6 +665,12 @@ void arkm6_scan_device_bus(void) {
                     name = "INTEL HDA AUDIO";
                     arkm6_audio_count++;
                     arkm6_driver_add(kind, name, (uint8_t)bus, (uint8_t)slot, (uint8_t)func, vendor, device, bar0, role);
+                } else if (class_code == 0x04U && subclass == 0x01U) {
+                    kind = ARKM6_DRIVER_AC97;
+                    role = AMP_ROLE_IO;
+                    name = "AC97 AUDIO";
+                    arkm6_ac97_count++;
+                    arkm6_driver_add(kind, name, (uint8_t)bus, (uint8_t)slot, (uint8_t)func, vendor, device, bar0 & ~3U, role);
                 } else if (class_code == 0x02U) {
                     kind = ARKM6_DRIVER_NETWORK;
                     role = AMP_ROLE_NETWORK;
@@ -715,6 +722,7 @@ void arkm6_init_drivers(void) {
     arkm6_device_count = 0;
     arkm6_usb_count = 0;
     arkm6_audio_count = 0;
+    arkm6_ac97_count = 0;
     arkm6_wifi_count = 0;
     arkm6_bluetooth_count = 0;
     arkm6_camera_count = 0;

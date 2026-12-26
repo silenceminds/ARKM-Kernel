@@ -102,6 +102,8 @@ uint32_t arkm6_usb_count = 0;
 
 uint32_t arkm6_audio_count = 0;
 
+uint32_t arkm6_ac97_count = 0;
+
 char arkm6_cwd[ARKM6_MAX_CWD] = "/";
 
 uint32_t arkm_x_hid_key_events = 0;
@@ -1556,7 +1558,8 @@ int arkm6_luna_shell_command(const char* command) {
     }
     if (!strcmp(command, "LUNA AUDIO")) {
         char n[24]; itoa_dec(arkm6_audio_count, n); arkm6_luna_shell_line("HDA CONTROLLERS: ", n);
-        arkm6_luna_shell_line("PCM SERVICE: ", arkm6_audio_count ? "REGISTERED / SAFE-PROBE" : "WAITING FOR HDA");
+        itoa_dec(arkm6_ac97_count, n); arkm6_luna_shell_line("AC97 CONTROLLERS: ", n);
+        arkm6_luna_shell_line("PCM SERVICE: ", (arkm6_audio_count || arkm6_ac97_count) ? "REGISTERED / SAFE-PROBE" : "WAITING FOR AUDIO");
         return 1;
     }
     if (!strcmp(command, "LUNA POWER")) {
@@ -2390,7 +2393,70 @@ int arkm_x7_shell(const char* c){if(!c)return 0;
         arkm6_luna_shell_line("HDA PLAYBACK: ",ok?"RUNNING":"NOT READY");
         if(!ok) arkm_x_write_dec_line("HDA FAIL STAGE: ",arkm_x7_audio.fail_stage);
         return 1;
-    }if(!strcmp(c,"ARKM-X AUDIO STOP")||!strcmp(c,"ARKM X AUDIO STOP")){int ok=arkm_x7_hda_play(0);arkm6_luna_shell_line("HDA PLAYBACK: ",ok?"STOPPED":"NOT RUNNING");return 1;}if(!strcmp(c,"ARKM-X DHCP")||!strcmp(c,"ARKM X DHCP")){arkm_x7_dhcp.active=1;arkm_x7_dhcp.state=ARKM_X7_DHCP_STATE_IDLE;arkm_x7_dhcp_start();for(uint32_t w=0;w<160000U && arkm_x7_dhcp.state!=ARKM_X7_DHCP_STATE_BOUND;w++){e1000_poll_rx();__asm__ volatile("pause");}arkm6_luna_shell_line("DHCP: ",arkm_x7_dhcp.state==ARKM_X7_DHCP_STATE_BOUND?"BOUND":"WAITING FOR OFFER");return 1;}if(!strcmp(c,"ARKM-X PART1 TEST")||!strcmp(c,"ARKM X PART1 TEST")){
+    }if(!strcmp(c,"ARKM-X AUDIO STOP")||!strcmp(c,"ARKM X AUDIO STOP")){int ok=arkm_x7_hda_play(0);arkm6_luna_shell_line("HDA PLAYBACK: ",ok?"STOPPED":"NOT RUNNING");return 1;}
+    if(!strcmp(c,"ARKM-X AC97")||!strcmp(c,"ARKM X AC97")){
+        if(!arkm_x7_ac97.active) (void)arkm_x7_ac97_configure();
+        arkm_x7_ac97_refresh();
+        arkm6_luna_shell_line("AC97 CONTROLLER: ",arkm_x7_ac97_status_name());
+        arkm_x_write_dec_line("AC97 BUS: ",arkm_x7_ac97.bus);
+        arkm_x_write_dec_line("AC97 SLOT: ",arkm_x7_ac97.slot);
+        arkm_x_write_dec_line("AC97 FUNC: ",arkm_x7_ac97.func);
+        arkm_x_write_hex_line("AC97 VENDOR: ",arkm_x7_ac97.vendor);
+        arkm_x_write_hex_line("AC97 DEVICE: ",arkm_x7_ac97.device);
+        arkm_x_write_hex_line("AC97 COMMAND: ",arkm_x7_ac97.command);
+        arkm_x_write_hex_line("AC97 MIXER BAR: ",arkm_x7_ac97.mix_base);
+        arkm_x_write_hex_line("AC97 BM BAR: ",arkm_x7_ac97.bm_base);
+        arkm_x_write_hex_line("AC97 VENDOR ID1: ",arkm_x7_ac97.vendor_id1);
+        arkm_x_write_hex_line("AC97 VENDOR ID2: ",arkm_x7_ac97.vendor_id2);
+        arkm_x_write_hex_line("AC97 EXT AUDIO ID: ",arkm_x7_ac97.ext_audio_id);
+        arkm_x_write_hex_line("AC97 EXT AUDIO CTRL: ",arkm_x7_ac97.ext_audio_ctrl);
+        arkm_x_write_dec_line("AC97 SAMPLE RATE: ",arkm_x7_ac97.sample_rate);
+        arkm_x_write_hex_line("AC97 MASTER VOL: ",arkm_x7_ac97.master_vol);
+        arkm_x_write_hex_line("AC97 PCM VOL: ",arkm_x7_ac97.pcm_vol);
+        arkm_x_write_hex_line("AC97 PO STATUS: ",arkm_x7_ac97.last_sr);
+        arkm_x_write_dec_line("AC97 PO PICB: ",arkm_x7_ac97.last_picb);
+        arkm_x_write_dec_line("AC97 PO CIV: ",arkm_x7_ac97.last_civ);
+        arkm_x_write_dec_line("AC97 PO LVI: ",arkm_x7_ac97.last_lvi);
+        arkm_x_write_hex_line("AC97 PO CTRL: ",arkm_x7_ac97.last_cr);
+        arkm6_luna_shell_line("AC97 PCM BUFFER: ",arkm_x7_ac97.bdl?"ALLOCATED":"UNAVAILABLE");
+        arkm_x_write_dec_line("AC97 FAIL STAGE: ",arkm_x7_ac97.fail_stage);
+        return 1;
+    }
+    if(!strcmp(c,"ARKM-X AC97 PLAY")||!strcmp(c,"ARKM X AC97 PLAY")){
+        if(!arkm_x7_ac97.active) (void)arkm_x7_ac97_configure();
+        int ok=arkm_x7_ac97_play(1U);
+        arkm6_luna_shell_line("AC97 PLAYBACK: ",ok?"RUNNING":"NOT READY");
+        if(!ok) arkm_x_write_dec_line("AC97 FAIL STAGE: ",arkm_x7_ac97.fail_stage);
+        return 1;
+    }
+    if(!strcmp(c,"ARKM-X AC97 STOP")||!strcmp(c,"ARKM X AC97 STOP")){
+        int ok=arkm_x7_ac97_play(0U);
+        arkm6_luna_shell_line("AC97 PLAYBACK: ",ok?"STOPPED":"NOT RUNNING");
+        return 1;
+    }
+    if(!strcmp(c,"ARKM-X AC97 VOLUME")||!strcmp(c,"ARKM X AC97 VOLUME")||
+       arkm6_prefix(c,"ARKM-X AC97 VOLUME ")||arkm6_prefix(c,"ARKM X AC97 VOLUME ")){
+        if(!arkm_x7_ac97.active) (void)arkm_x7_ac97_configure();
+        uint32_t pct=100U;
+        const char* p=c;
+        while(*p && !(p[0]=='V'&&p[1]=='O'&&p[2]=='L'&&p[3]=='U'&&p[4]=='M'&&p[5]=='E')) p++;
+        if(*p){
+            p+=6;
+            while(*p==' ') p++;
+            if(*p>='0'&&*p<='9') pct=(uint32_t)atoi(p);
+        }
+        if(pct>100U) pct=100U;
+        int ok=arkm_x7_ac97_set_volume((uint8_t)pct);
+        if(ok){
+            char n[24]; itoa_dec(pct,n);
+            arkm6_luna_shell_line("AC97 VOLUME: ",n);
+        } else {
+            arkm6_luna_shell_line("AC97 VOLUME: ","NOT READY");
+            arkm_x_write_dec_line("AC97 FAIL STAGE: ",arkm_x7_ac97.fail_stage);
+        }
+        return 1;
+    }
+    if(!strcmp(c,"ARKM-X DHCP")||!strcmp(c,"ARKM X DHCP")){arkm_x7_dhcp.active=1;arkm_x7_dhcp.state=ARKM_X7_DHCP_STATE_IDLE;arkm_x7_dhcp_start();for(uint32_t w=0;w<160000U && arkm_x7_dhcp.state!=ARKM_X7_DHCP_STATE_BOUND;w++){e1000_poll_rx();__asm__ volatile("pause");}arkm6_luna_shell_line("DHCP: ",arkm_x7_dhcp.state==ARKM_X7_DHCP_STATE_BOUND?"BOUND":"WAITING FOR OFFER");return 1;}if(!strcmp(c,"ARKM-X PART1 TEST")||!strcmp(c,"ARKM X PART1 TEST")){
         int usb=arkm_x7_xhci_enumerate();
         /* Enumeration already queues the first interrupt transfer for each HID
          * device.  Do not immediately submit it again: pending_transfer makes

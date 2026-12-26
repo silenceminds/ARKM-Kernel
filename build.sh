@@ -168,6 +168,7 @@ KERNEL_SOURCE_FILES=(
     sched/scheduler.c
     security/aegis.c
     drivers/audio/hda.c
+    drivers/audio/ac97.c
     drivers/bus/acpi.c
     drivers/bus/pci.c
     drivers/input/hid.c
@@ -1886,6 +1887,10 @@ if [[ "$RUN_QEMU" == "1" ]]; then
         echo "  ARKM AUDIO"
         echo "  ARKM AUDIO PLAY"
         echo "  ARKM AUDIO STOP"
+        echo "  ARKM AC97"
+        echo "  ARKM AC97 PLAY"
+        echo "  ARKM AC97 STOP"
+        echo "  ARKM AC97 VOLUME [0-100]"
         echo "  ARKM DHCP"
         echo "  ARKM DNS google.com"
         echo "  ARKM NET6 STATUS"

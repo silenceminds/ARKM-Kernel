@@ -1564,6 +1564,7 @@ void task_bootstrap(uint64_t task_id);
 #define ARKM6_FEATURE_USB_HID       (1ULL << 13)
 #define ARKM6_FEATURE_USB_STORAGE   (1ULL << 14)
 #define ARKM6_FEATURE_AUDIO_HDA     (1ULL << 15)
+#define ARKM6_FEATURE_AUDIO_AC97    (1ULL << 34)
 #define ARKM6_FEATURE_NET_UDP       (1ULL << 16)
 #define ARKM6_FEATURE_NET_IPV6_ABI  (1ULL << 17)
 #define ARKM6_FEATURE_LUNA_NATIVE   (1ULL << 18)
@@ -1648,6 +1649,7 @@ typedef struct {
 #define ARKM6_DRIVER_PRINTER   8U
 #define ARKM6_DRIVER_STORAGE   9U
 #define ARKM6_DRIVER_NETWORK   10U
+#define ARKM6_DRIVER_AC97      11U
 #define ARKM6_DEVICE_DISCOVERED 0x01U
 #define ARKM6_DEVICE_ONLINE     0x02U
 #define ARKM6_DEVICE_DEGRADED   0x04U
@@ -2350,6 +2352,45 @@ int arkm6_event_push(uint16_t type, uint64_t a, uint64_t b);
 #define ARKM_XHDA_RIRBCTL_RUN        (1U << 1)
 #define ARKM_XHDA_CORBCTL_RUN        (1U << 1)
 #define ARKM_XHDA_STREAM_RUN         (1U << 1)
+#define ARKM_XAC97_PCI_CLASS         0x04U
+#define ARKM_XAC97_PCI_SUBCLASS      0x01U
+#define ARKM_XAC97_PCI_BAR0          0x10U
+#define ARKM_XAC97_PCI_BAR1          0x14U
+#define ARKM_XAC97_PCI_CMD_IO        (1U << 0)
+#define ARKM_XAC97_PCI_CMD_BM        (1U << 2)
+#define ARKM_XAC97_MIX_RESET         0x00U
+#define ARKM_XAC97_MIX_MASTER_VOL    0x02U
+#define ARKM_XAC97_MIX_PCM_OUT_VOL   0x18U
+#define ARKM_XAC97_MIX_POWERDOWN     0x26U
+#define ARKM_XAC97_MIX_EXT_AUDIO_ID  0x28U
+#define ARKM_XAC97_MIX_EXT_AUDIO_CTL 0x2AU
+#define ARKM_XAC97_MIX_FRONT_DAC_RATE 0x2CU
+#define ARKM_XAC97_MIX_VENDOR_ID1    0x7CU
+#define ARKM_XAC97_MIX_VENDOR_ID2    0x7EU
+#define ARKM_XAC97_EXT_VRA           (1U << 0)
+#define ARKM_XAC97_EXT_VRM           (1U << 3)
+#define ARKM_XAC97_RATE_48000        0xBB80U
+#define ARKM_XAC97_BM_PO_BDBAR       0x10U
+#define ARKM_XAC97_BM_PO_CIV         0x14U
+#define ARKM_XAC97_BM_PO_LVI         0x15U
+#define ARKM_XAC97_BM_PO_SR          0x16U
+#define ARKM_XAC97_BM_PO_PICB        0x18U
+#define ARKM_XAC97_BM_PO_PIV         0x1AU
+#define ARKM_XAC97_BM_PO_CR          0x1BU
+#define ARKM_XAC97_BM_CR_RPBM        (1U << 0)
+#define ARKM_XAC97_BM_CR_RR          (1U << 1)
+#define ARKM_XAC97_BM_CR_IOCE        (1U << 4)
+#define ARKM_XAC97_BM_SR_DCH         (1U << 0)
+#define ARKM_XAC97_BM_SR_CELV        (1U << 1)
+#define ARKM_XAC97_BM_SR_LVBCI       (1U << 2)
+#define ARKM_XAC97_BM_SR_BCIS        (1U << 3)
+#define ARKM_XAC97_BM_SR_FIFOE       (1U << 4)
+#define ARKM_XAC97_BM_GLOB_CNT       0x2CU
+#define ARKM_XAC97_BM_GLOB_STA       0x30U
+#define ARKM_XAC97_BM_CAS            0x34U
+#define ARKM_XAC97_BM_SR_CLEAR       0x001FU
+#define ARKM_XAC97_BD_IOC            (1U << 31)
+#define ARKM_XAC97_BD_BUP            (1U << 30)
 #define ARKM_XVM_PRESENT              0x001ULL
 #define ARKM_XVM_WRITE                0x002ULL
 #define ARKM_XVM_USER                 0x004ULL
@@ -2706,6 +2747,8 @@ void arkm_x7_write_dec_line(const char* label,uint32_t value);
 #define ARKM_X7_HDA_PAGES            4U
 #define ARKM_X7_HDA_CBL              (ARKM_X7_HDA_PAGES * PAGE_SIZE)
 #define ARKM_X7_HDA_TAG              1U
+#define ARKM_X7_AC97_PAGES           4U
+#define ARKM_X7_AC97_CBL             (ARKM_X7_AC97_PAGES * PAGE_SIZE)
 #define ARKM_X7_VM_GUEST_CODE_SIZE   PAGE_SIZE
 #define ARKM_X7_VM_GUEST_STACK_SIZE  PAGE_SIZE
 #define ARKM_X7_DNS_RETRY_TICKS      512U
@@ -2956,6 +2999,37 @@ typedef struct {
     void* audio_pages[ARKM_X7_HDA_PAGES];
     uint32_t audio_phys[ARKM_X7_HDA_PAGES];
 } arkm_x7_audio_t;
+typedef struct {
+    uint8_t active;
+    uint8_t playing;
+    uint8_t bus;
+    uint8_t slot;
+    uint8_t func;
+    uint8_t fail_stage;
+    uint16_t vendor;
+    uint16_t device;
+    uint16_t command;
+    uint16_t mix_base;
+    uint16_t bm_base;
+    uint16_t vendor_id1;
+    uint16_t vendor_id2;
+    uint16_t ext_audio_id;
+    uint16_t ext_audio_ctrl;
+    uint16_t powerdown;
+    uint16_t sample_rate;
+    uint16_t master_vol;
+    uint16_t pcm_vol;
+    uint16_t last_sr;
+    uint16_t last_picb;
+    uint32_t bdl_dma;
+    uint32_t page_dma[ARKM_X7_AC97_PAGES];
+    uint8_t last_civ;
+    uint8_t last_lvi;
+    uint8_t last_cr;
+    uint8_t reserved_diag;
+    void* bdl;
+    void* audio_pages[ARKM_X7_AC97_PAGES];
+} arkm_x7_ac97_t;
 typedef struct {
     uint8_t active;
     uint8_t state;

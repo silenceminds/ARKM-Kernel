@@ -95,6 +95,8 @@ void qemu_hal_register_pci_device(uint8_t bus, uint8_t slot, uint8_t func) {
         record_name = "xhci-controller";
     else if (class_code == 0x04U && subclass == 0x03U)
         record_name = "hda-audio";
+    else if (class_code == 0x04U && subclass == 0x01U)
+        record_name = "ac97-audio";
     else if (class_code == 0x02U)
         record_name = "pci-network";
     else if (class_code == 0x01U)
